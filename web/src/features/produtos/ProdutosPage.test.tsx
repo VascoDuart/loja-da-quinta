@@ -67,7 +67,9 @@ it('mostra os produtos com preço por unidade, IVA, época e miniatura com a ver
   expect(item.querySelector('img')?.getAttribute('src')).toBe(
     `/api/v1/public/products/p-laranja/image?size=thumb&v=${'a'.repeat(64)}`,
   )
-  expect(screen.getByText(/Fruta/, { selector: '.categories__name' })).toHaveTextContent('(1 produto)')
+  // Categories come from their own request: wait for them instead of assuming
+  // they arrived with the product list (they did not on a busy CI runner).
+  expect(await screen.findByText(/Fruta/, { selector: '.categories__name' })).toHaveTextContent('(1 produto)')
 })
 
 it('cria um produto convertendo o preço e o limiar para inteiros', async () => {
