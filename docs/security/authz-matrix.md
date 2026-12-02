@@ -21,7 +21,7 @@ O valor por omissão da spec é `bearerAuth: []`, que não deixa ninguém entrar
 | `POST /stock/lots` · `GET /stock/lots` | 401 | ✓ | ✓ |
 | `POST /sales` | 401 | ✓ | ✓ |
 | `POST /stock/adjustments` | 401 | 403 | ✓ |
-| `POST /sales/{id}/void` | 401 | 403 | ✓ |
+| `GET /sales` · `POST /sales/{id}/void` | 401 | 403 | ✓ |
 | `POST` · `PUT` · `DELETE /products` · `POST` · `PATCH` · `DELETE /categories` | 401 | 403 | ✓ |
 | `PUT` · `DELETE /products/{id}/image` | 401 | 403 | ✓ |
 | `GET /reports/*` | 401 | 403 | ✓ |

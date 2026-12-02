@@ -68,6 +68,11 @@ export const routes: RouteObject[] = [
         handle: { title: 'Venda', roles: todos, nav: true } satisfies RouteHandle,
       },
       {
+        path: 'vendas',
+        lazy: page(() => import('../features/vendas/VendasPage')),
+        handle: { title: 'Vendas', roles: soGestor, nav: true } satisfies RouteHandle,
+      },
+      {
         path: 'stock',
         lazy: page(() => import('../features/stock/StockPage')),
         handle: { title: 'Stock', roles: todos, nav: true } satisfies RouteHandle,

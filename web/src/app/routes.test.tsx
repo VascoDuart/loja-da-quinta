@@ -42,6 +42,7 @@ describe('rotas do backoffice', () => {
 
   it.each([
     ['/app/venda', 'Venda'],
+    ['/app/vendas', 'Vendas'],
     ['/app/stock', 'Stock'],
     ['/app/produtos', 'Produtos'],
     ['/app/relatorios', 'Relatórios'],
@@ -84,10 +85,11 @@ describe('rotas do backoffice', () => {
     expect(router.state.location.pathname).toBe('/entrar')
   })
 
-  it('o menu tem as sete páginas, com os papéis certos', () => {
+  it('o menu tem as oito páginas, com os papéis certos', () => {
     expect(backofficeNav.map((n) => n.title)).toEqual([
       'Painel',
       'Venda',
+      'Vendas',
       'Stock',
       'Produtos',
       'Relatórios',
@@ -95,7 +97,7 @@ describe('rotas do backoffice', () => {
       'Auditoria',
     ])
     const soGestor = backofficeNav.filter((n) => !n.roles.includes('funcionario')).map((n) => n.title)
-    expect(soGestor).toEqual(['Produtos', 'Relatórios', 'Utilizadores', 'Auditoria'])
+    expect(soGestor).toEqual(['Vendas', 'Produtos', 'Relatórios', 'Utilizadores', 'Auditoria'])
   })
 })
 

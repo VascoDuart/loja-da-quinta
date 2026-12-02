@@ -107,3 +107,39 @@ func PlanFEFO(lots []Lot, wantMilli int64) ([]int64, error) {
 	}
 	return plan, nil
 }
+
+// SaleReturn puts back the stock of a voided sale (#16).
+type SaleReturn struct {
+	SaleID uuid.UUID
+	UserID uuid.UUID
+	// Reason is the reason of the void, already validated by the sales module.
+	Reason string
+}
+
+// ReturnSale puts back in each lot what the sale took from it, inside the
+// caller's transaction tx (the sale is already locked and still completed).
+// It reads the sale's "venda" movements, locks their lots in the order a sale
+// locks them (product id, then FEFO), so it never deadlocks with one, and
+// records one "anulacao" movement per lot, positive, with the sale and the
+// reason. The quantity goes back to the same lots even if they have expired
+// in the meantime (ADR-0010); those lots are just not sellable.
+func (s *PostgresStore) ReturnSale(ctx context.Context, tx pgx.Tx, ret SaleReturn) error {
+	q := sqlcgen.New(tx)
+	taken, err := q.SaleTakenByLot(ctx, ret.SaleID)
+	if err != nil {
+		return fmt.Errorf("read what the sale took: %w", err)
+	}
+	for _, t := range taken {
+		lot, err := lockLot(ctx, q, t.LotID)
+		if err != nil {
+			return err
+		}
+		if _, _, err := applyMovement(ctx, q, lot, Movement{
+			LotID: lot.ID, Type: MovementVoid, QuantityMilli: t.QuantityMilli, Reason: ret.Reason,
+			UserID: ret.UserID, SaleID: ret.SaleID,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}

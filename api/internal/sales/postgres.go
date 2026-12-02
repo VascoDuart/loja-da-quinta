@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -18,12 +19,17 @@ type StockLine struct {
 	QuantityMilli int64
 }
 
-// Stock takes a sale's stock inside the sale's transaction. It belongs to
-// the inventory module, which owns the lots: this module never reads them. In
-// the composition (internal/app) it is the inventory store. A product that
-// falls short is reported as *InsufficientStockError.
+// Stock takes a sale's stock, and puts it back when the sale is voided,
+// inside the sale's transaction. It belongs to the inventory module, which
+// owns the lots and the movements: this module never reads them. In the
+// composition (internal/app) it is the inventory store.
 type Stock interface {
+	// TakeForSale takes the stock FEFO. A product that falls short is
+	// reported as *InsufficientStockError.
 	TakeForSale(ctx context.Context, tx pgx.Tx, saleID, userID uuid.UUID, lines []StockLine) error
+	// ReturnSale puts back in each lot what the sale took from it, with the
+	// reason of the void.
+	ReturnSale(ctx context.Context, tx pgx.Tx, saleID, userID uuid.UUID, reason string) error
 }
 
 // PostgresStore implements Repo with the sqlc queries (queries/sales.sql).
@@ -93,20 +99,108 @@ func (s *PostgresStore) SaleByKey(ctx context.Context, userID uuid.UUID, key str
 	if err != nil {
 		return Sale{}, nil, fmt.Errorf("read the sale: %w", err)
 	}
-	items, err := q.ListSaleItems(ctx, row.ID)
+	lines, err := saleLines(ctx, q, row.ID)
 	if err != nil {
-		return Sale{}, nil, fmt.Errorf("read the sale lines: %w", err)
+		return Sale{}, nil, err
 	}
-	lines := make([]Line, len(items))
-	for i, it := range items {
-		lines[i] = Line{
-			ProductID: it.ProductID, ProductName: it.ProductName, Unit: it.Unit, QuantityMilli: it.QuantityMilli,
-			UnitPriceCents: it.UnitPriceCents, VatRate: int(it.VatRate), LineTotalCents: it.LineTotalCents, VatCents: it.VatCents,
-		}
-	}
-	SortLines(lines)
 	return Sale{
 		ID: row.ID, Number: row.Number, UserID: row.UserID, Payment: Payment(row.Payment), Status: Status(row.Status),
 		TotalCents: row.TotalCents, VatCents: row.VatCents, CreatedAt: row.CreatedAt, Lines: lines,
 	}, row.RequestHash, nil
+}
+
+// Void locks the sale first and only then the lots (inside ReturnSale): two
+// voids of the same sale queue on the sale, and the second one finds it
+// already voided and touches nothing.
+func (s *PostgresStore) Void(ctx context.Context, id, userID uuid.UUID, reason string) (Sale, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Sale{}, fmt.Errorf("begin the transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }() // no-op after Commit
+	q := sqlcgen.New(tx)
+	row, err := q.LockSale(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Sale{}, ErrSaleNotFound
+	}
+	if err != nil {
+		return Sale{}, fmt.Errorf("lock the sale: %w", err)
+	}
+	if Status(row.Status) == StatusVoided {
+		return Sale{}, &AlreadyVoidedError{Number: row.Number}
+	}
+	if err := s.stock.ReturnSale(ctx, tx, id, userID, reason); err != nil {
+		return Sale{}, err
+	}
+	if err := q.SetSaleVoided(ctx, id); err != nil {
+		return Sale{}, fmt.Errorf("mark the sale voided: %w", err)
+	}
+	lines, err := saleLines(ctx, q, id)
+	if err != nil {
+		return Sale{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Sale{}, fmt.Errorf("commit the transaction: %w", err)
+	}
+	return Sale{
+		ID: row.ID, Number: row.Number, UserID: row.UserID, Payment: Payment(row.Payment), Status: StatusVoided,
+		TotalCents: row.TotalCents, VatCents: row.VatCents, CreatedAt: row.CreatedAt, Lines: lines,
+	}, nil
+}
+
+func (s *PostgresStore) ListBetween(ctx context.Context, from, to time.Time) ([]Sale, error) {
+	q := sqlcgen.New(s.pool)
+	rows, err := q.ListSalesBetween(ctx, sqlcgen.ListSalesBetweenParams{FromTime: from, ToTime: to})
+	if err != nil {
+		return nil, fmt.Errorf("list the sales: %w", err)
+	}
+	if len(rows) == 0 {
+		return []Sale{}, nil
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	items, err := q.ListItemsOfSales(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("read the sale lines: %w", err)
+	}
+	bySale := make(map[uuid.UUID][]Line, len(rows))
+	for _, it := range items {
+		bySale[it.SaleID] = append(bySale[it.SaleID], toLine(sqlcgen.ListSaleItemsRow{
+			ProductID: it.ProductID, ProductName: it.ProductName, Unit: it.Unit, QuantityMilli: it.QuantityMilli,
+			UnitPriceCents: it.UnitPriceCents, VatRate: it.VatRate, LineTotalCents: it.LineTotalCents, VatCents: it.VatCents,
+		}))
+	}
+	out := make([]Sale, len(rows))
+	for i, r := range rows {
+		lines := bySale[r.ID]
+		SortLines(lines)
+		out[i] = Sale{
+			ID: r.ID, Number: r.Number, UserID: r.UserID, Payment: Payment(r.Payment), Status: Status(r.Status),
+			TotalCents: r.TotalCents, VatCents: r.VatCents, CreatedAt: r.CreatedAt, Lines: lines,
+		}
+	}
+	return out, nil
+}
+
+// saleLines reads the lines of a sale, in the order they are shown.
+func saleLines(ctx context.Context, q *sqlcgen.Queries, saleID uuid.UUID) ([]Line, error) {
+	items, err := q.ListSaleItems(ctx, saleID)
+	if err != nil {
+		return nil, fmt.Errorf("read the sale lines: %w", err)
+	}
+	lines := make([]Line, len(items))
+	for i, it := range items {
+		lines[i] = toLine(it)
+	}
+	SortLines(lines)
+	return lines, nil
+}
+
+func toLine(it sqlcgen.ListSaleItemsRow) Line {
+	return Line{
+		ProductID: it.ProductID, ProductName: it.ProductName, Unit: it.Unit, QuantityMilli: it.QuantityMilli,
+		UnitPriceCents: it.UnitPriceCents, VatRate: int(it.VatRate), LineTotalCents: it.LineTotalCents, VatCents: it.VatCents,
+	}
 }

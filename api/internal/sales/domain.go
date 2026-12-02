@@ -21,7 +21,7 @@ const (
 	PaymentMBWay Payment = "mbway"
 )
 
-// Status of a recorded sale. Voiding (anulada) comes with #16.
+// Status of a recorded sale: completed, or voided by the manager (#16).
 type Status string
 
 const (

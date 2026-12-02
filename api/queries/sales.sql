@@ -31,3 +31,30 @@ SELECT product_id, product_name, unit, (quantity * 1000)::bigint AS quantity_mil
 FROM sale_items
 WHERE sale_id = sqlc.arg(sale_id)
 ORDER BY product_id;
+
+-- Locks the sale for voiding it (#16): a second void of the same sale waits
+-- here and then sees it already voided.
+-- name: LockSale :one
+SELECT id, number, user_id, payment, total_cents, vat_cents, status, created_at
+FROM sales
+WHERE id = sqlc.arg(id)
+FOR UPDATE;
+
+-- name: SetSaleVoided :exec
+UPDATE sales SET status = 'anulada' WHERE id = sqlc.arg(id);
+
+-- Sales recorded in [from, to), most recent first. The caller passes the
+-- bounds of a day in Lisbon, so the index on created_at serves it.
+-- name: ListSalesBetween :many
+SELECT id, number, user_id, payment, total_cents, vat_cents, status, created_at
+FROM sales
+WHERE created_at >= sqlc.arg(from_time) AND created_at < sqlc.arg(to_time)
+ORDER BY created_at DESC, id;
+
+-- Lines of several sales at once (the list of a day).
+-- name: ListItemsOfSales :many
+SELECT sale_id, product_id, product_name, unit, (quantity * 1000)::bigint AS quantity_milli, unit_price_cents,
+       vat_rate, line_total_cents, vat_cents
+FROM sale_items
+WHERE sale_id = ANY(sqlc.arg(sale_ids)::uuid[])
+ORDER BY sale_id, product_id;

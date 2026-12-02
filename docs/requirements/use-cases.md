@@ -109,3 +109,29 @@ flowchart LR
 - O preço vem sempre do servidor; preços enviados pelo cliente são ignorados.
 - Os valores são calculados em cêntimos inteiros, com arredondamento por linha.
 - O registo de venda **não é um documento fiscal** ([ADR-0011](../adr/0011-venda-nao-e-documento-fiscal.md)).
+
+## UC-07 · Anular venda
+
+**Ator:** Gestor
+**Pré-condições:** o gestor tem sessão iniciada; a venda existe e está `concluida`.
+**Pós-condições:** a venda fica `anulada`, o stock de cada linha volta ao lote de onde saiu (um movimento `anulacao` por lote, com o motivo e quem anulou) e a venda continua no registo.
+
+### Fluxo principal
+
+1. O gestor abre o ecrã de vendas, que mostra as vendas de hoje; pode escolher outro dia.
+2. Escolhe a venda e toca em "Anular venda".
+3. Escreve o motivo e confirma.
+4. Numa única transação, o servidor bloqueia a venda, devolve o stock aos mesmos lotes e marca a venda como anulada.
+5. O sistema confirma a anulação e mostra a venda como anulada.
+
+### Fluxos alternativos
+
+- **3a. Sem motivo:** nada é enviado; o sistema pede o motivo.
+- **4a. A venda já foi anulada** (por exemplo, por outro gestor ao mesmo tempo): o servidor responde `409`, não mexe no stock e o ecrã volta a ler a lista.
+
+### Regras de negócio
+
+- Só o gestor anula vendas; o funcionário não vê o ecrã de vendas.
+- Uma venda só se anula uma vez, e não há forma de a "desanular".
+- O stock volta aos mesmos lotes, mesmo que já tenham passado a validade ([ADR-0010](../adr/0010-stock-por-lotes-fefo.md)); um lote fora de validade não volta a ser vendável.
+- Uma venda anulada não conta para os relatórios.

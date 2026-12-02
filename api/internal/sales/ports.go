@@ -2,6 +2,7 @@ package sales
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -34,4 +35,12 @@ type Repo interface {
 	// SaleByKey returns the user's sale recorded with key and the fingerprint
 	// of the request that recorded it. ErrSaleNotFound if there is none.
 	SaleByKey(ctx context.Context, userID uuid.UUID, key string) (Sale, []byte, error)
+	// Void voids a completed sale in one transaction: it locks the sale, puts
+	// its stock back in the same lots (through the inventory module, with the
+	// reason) and marks it voided. ErrSaleNotFound if there is no such sale;
+	// *AlreadyVoidedError if it was already voided (nothing changes).
+	Void(ctx context.Context, id, userID uuid.UUID, reason string) (Sale, error)
+	// ListBetween returns the sales recorded in [from, to), most recent first,
+	// with their lines.
+	ListBetween(ctx context.Context, from, to time.Time) ([]Sale, error)
 }

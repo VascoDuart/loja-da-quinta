@@ -148,6 +148,57 @@ func (q *Queries) InsertSaleItem(ctx context.Context, arg InsertSaleItemParams) 
 	return err
 }
 
+const listItemsOfSales = `-- name: ListItemsOfSales :many
+SELECT sale_id, product_id, product_name, unit, (quantity * 1000)::bigint AS quantity_milli, unit_price_cents,
+       vat_rate, line_total_cents, vat_cents
+FROM sale_items
+WHERE sale_id = ANY($1::uuid[])
+ORDER BY sale_id, product_id
+`
+
+type ListItemsOfSalesRow struct {
+	SaleID         uuid.UUID
+	ProductID      uuid.UUID
+	ProductName    string
+	Unit           string
+	QuantityMilli  int64
+	UnitPriceCents int64
+	VatRate        int16
+	LineTotalCents int64
+	VatCents       int64
+}
+
+// Lines of several sales at once (the list of a day).
+func (q *Queries) ListItemsOfSales(ctx context.Context, saleIds []uuid.UUID) ([]ListItemsOfSalesRow, error) {
+	rows, err := q.db.Query(ctx, listItemsOfSales, saleIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListItemsOfSalesRow{}
+	for rows.Next() {
+		var i ListItemsOfSalesRow
+		if err := rows.Scan(
+			&i.SaleID,
+			&i.ProductID,
+			&i.ProductName,
+			&i.Unit,
+			&i.QuantityMilli,
+			&i.UnitPriceCents,
+			&i.VatRate,
+			&i.LineTotalCents,
+			&i.VatCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSaleItems = `-- name: ListSaleItems :many
 SELECT product_id, product_name, unit, (quantity * 1000)::bigint AS quantity_milli, unit_price_cents,
        vat_rate, line_total_cents, vat_cents
@@ -194,4 +245,103 @@ func (q *Queries) ListSaleItems(ctx context.Context, saleID uuid.UUID) ([]ListSa
 		return nil, err
 	}
 	return items, nil
+}
+
+const listSalesBetween = `-- name: ListSalesBetween :many
+SELECT id, number, user_id, payment, total_cents, vat_cents, status, created_at
+FROM sales
+WHERE created_at >= $1 AND created_at < $2
+ORDER BY created_at DESC, id
+`
+
+type ListSalesBetweenParams struct {
+	FromTime time.Time
+	ToTime   time.Time
+}
+
+type ListSalesBetweenRow struct {
+	ID         uuid.UUID
+	Number     string
+	UserID     uuid.UUID
+	Payment    string
+	TotalCents int64
+	VatCents   int64
+	Status     string
+	CreatedAt  time.Time
+}
+
+// Sales recorded in [from, to), most recent first. The caller passes the
+// bounds of a day in Lisbon, so the index on created_at serves it.
+func (q *Queries) ListSalesBetween(ctx context.Context, arg ListSalesBetweenParams) ([]ListSalesBetweenRow, error) {
+	rows, err := q.db.Query(ctx, listSalesBetween, arg.FromTime, arg.ToTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSalesBetweenRow{}
+	for rows.Next() {
+		var i ListSalesBetweenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.UserID,
+			&i.Payment,
+			&i.TotalCents,
+			&i.VatCents,
+			&i.Status,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockSale = `-- name: LockSale :one
+SELECT id, number, user_id, payment, total_cents, vat_cents, status, created_at
+FROM sales
+WHERE id = $1
+FOR UPDATE
+`
+
+type LockSaleRow struct {
+	ID         uuid.UUID
+	Number     string
+	UserID     uuid.UUID
+	Payment    string
+	TotalCents int64
+	VatCents   int64
+	Status     string
+	CreatedAt  time.Time
+}
+
+// Locks the sale for voiding it (#16): a second void of the same sale waits
+// here and then sees it already voided.
+func (q *Queries) LockSale(ctx context.Context, id uuid.UUID) (LockSaleRow, error) {
+	row := q.db.QueryRow(ctx, lockSale, id)
+	var i LockSaleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.UserID,
+		&i.Payment,
+		&i.TotalCents,
+		&i.VatCents,
+		&i.Status,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const setSaleVoided = `-- name: SetSaleVoided :exec
+UPDATE sales SET status = 'anulada' WHERE id = $1
+`
+
+func (q *Queries) SetSaleVoided(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setSaleVoided, id)
+	return err
 }

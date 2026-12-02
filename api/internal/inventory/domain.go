@@ -115,7 +115,6 @@ type Lot struct {
 // MovementType is the type of a stock movement (ADR-0010).
 type MovementType string
 
-// Voiding a sale (anulacao) comes with #16.
 const (
 	MovementEntry MovementType = "entrada"
 	// MovementAdjust corrects the stock of a lot, up or down (a count that
@@ -125,6 +124,8 @@ const (
 	MovementBreakage MovementType = "quebra"
 	// MovementSale takes stock out of a lot for a counter sale (FEFO).
 	MovementSale MovementType = "venda"
+	// MovementVoid puts back in a lot what a voided sale took from it (#16).
+	MovementVoid MovementType = "anulacao"
 )
 
 // MaxReasonRunes is the longest reason of an adjustment or breakage, in
@@ -139,6 +140,7 @@ type Movement struct {
 	Type          MovementType
 	QuantityMilli int64
 	// Reason is empty for movements that do not ask for one (entrada, venda).
+	// A void (anulacao) carries the reason of the void.
 	Reason string
 	UserID uuid.UUID
 	// SaleID is the sale behind a sale (venda) or void (anulacao) movement;

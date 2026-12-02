@@ -69,6 +69,8 @@ type Querier interface {
 	// o dinheiro em cêntimos (ADR-0009): nunca há vírgula flutuante entre a base
 	// de dados e a API.
 	ListCategories(ctx context.Context) ([]ListCategoriesRow, error)
+	// Lines of several sales at once (the list of a day).
+	ListItemsOfSales(ctx context.Context, saleIds []uuid.UUID) ([]ListItemsOfSalesRow, error)
 	// Lots of a product for adjustments: those that still have stock (expired
 	// ones too, for breakage) and those still within their expiry date (a lot set
 	// to 0 by mistake can still be corrected). In the order stock goes out
@@ -80,6 +82,9 @@ type Querier interface {
 	// vem só para o serviço decidir a disponibilidade; não sai para a API.
 	ListPublicProducts(ctx context.Context) ([]ListPublicProductsRow, error)
 	ListSaleItems(ctx context.Context, saleID uuid.UUID) ([]ListSaleItemsRow, error)
+	// Sales recorded in [from, to), most recent first. The caller passes the
+	// bounds of a day in Lisbon, so the index on created_at serves it.
+	ListSalesBetween(ctx context.Context, arg ListSalesBetweenParams) ([]ListSalesBetweenRow, error)
 	// Every lot with stock (expired ones too), per product and in FEFO order:
 	// the basis of the stock overview and the alerts (#14). No limit: the stock
 	// totals must count every lot.
@@ -92,6 +97,9 @@ type Querier interface {
 	// Bloqueia o produto durante a troca da imagem: dois uploads ao mesmo tempo
 	// não deixam versões misturadas.
 	LockProduct(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// Locks the sale for voiding it (#16): a second void of the same sale waits
+	// here and then sees it already voided.
+	LockSale(ctx context.Context, id uuid.UUID) (LockSaleRow, error)
 	// Sellable lots of a product, locked until the end of the transaction, in
 	// the order a sale takes stock (FEFO: earliest expiry first). A sale locks
 	// its products in id order and each product's lots in this order, so two
@@ -109,6 +117,12 @@ type Querier interface {
 	// Desativar um utilizador, mudar-lhe o papel ou a palavra-passe termina
 	// todas as sessões dele.
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	// What a sale took from each lot (#16): the sum of its "venda" movements per
+	// lot, as a positive quantity. Sorted as a sale locks lots (product id, then
+	// FEFO), so a void and a concurrent sale lock shared lots in the same order
+	// and never deadlock.
+	SaleTakenByLot(ctx context.Context, saleID uuid.UUID) ([]SaleTakenByLotRow, error)
+	SetSaleVoided(ctx context.Context, id uuid.UUID) error
 	// Sellable stock per product: the sum of what is left in the lots still
 	// within their expiry date (a lot that expires today still counts). Products
 	// without stock are left out.

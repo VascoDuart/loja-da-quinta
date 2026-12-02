@@ -430,6 +430,44 @@ func (q *Queries) ReleaseAlertDay(ctx context.Context, day time.Time) error {
 	return err
 }
 
+const saleTakenByLot = `-- name: SaleTakenByLot :many
+SELECT m.lot_id, (-sum(m.quantity) * 1000)::bigint AS quantity_milli
+FROM stock_movements m
+JOIN stock_lots l ON l.id = m.lot_id
+WHERE m.sale_id = $1::uuid AND m.type = 'venda'
+GROUP BY m.lot_id, l.product_id, l.expires_on, l.created_at
+ORDER BY l.product_id, l.expires_on, l.created_at, m.lot_id
+`
+
+type SaleTakenByLotRow struct {
+	LotID         uuid.UUID
+	QuantityMilli int64
+}
+
+// What a sale took from each lot (#16): the sum of its "venda" movements per
+// lot, as a positive quantity. Sorted as a sale locks lots (product id, then
+// FEFO), so a void and a concurrent sale lock shared lots in the same order
+// and never deadlock.
+func (q *Queries) SaleTakenByLot(ctx context.Context, saleID uuid.UUID) ([]SaleTakenByLotRow, error) {
+	rows, err := q.db.Query(ctx, saleTakenByLot, saleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SaleTakenByLotRow{}
+	for rows.Next() {
+		var i SaleTakenByLotRow
+		if err := rows.Scan(&i.LotID, &i.QuantityMilli); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const stockByProduct = `-- name: StockByProduct :many
 SELECT product_id, (sum(qty_left) * 1000)::bigint AS stock_milli
 FROM stock_lots
