@@ -69,7 +69,7 @@ Correm em cada PR para a `dev` ou a `main`. A proteção dos branches exige dois
 - Os jobs da API só correm quando `api/`, `openapi/` ou o compose mudam; o `web` só quando `web/` ou `openapi/` mudam. Um job saltado conta como sucesso.
 - O `pr-origin` só corre em PRs para a `main` e recusa tudo o que não venha da `dev` ou de `hotfix/*`.
 - O `security.yml` corre também todas as segundas-feiras, para apanhar vulnerabilidades novas em código que não mudou.
-- O Dependabot propõe atualizações (Actions, Go, npm e imagens Docker) para a `dev`, só com versões publicadas há pelo menos 14 dias.
+- O Dependabot propõe atualizações (Actions, Go, npm e imagens Docker) para a `dev`, só com versões publicadas há pelo menos 14 dias. A configuração é lida da `main`: uma alteração ao `dependabot.yml` só conta depois de lá chegar.
 
 Para correr o mesmo localmente: `make api-lint`, `make api-test`, `make api-test-integration`, `make web-lint` e `make web-test`.
 
