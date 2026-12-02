@@ -115,7 +115,7 @@ export default function VendasPage() {
               </p>
 
               {sale.status === 'concluida' && voiding !== sale.id && (
-                <Button variant="secondary" onClick={() => open(sale)} aria-label={`Anular a venda ${sale.number}`}>
+                <Button variant="secondary" onClick={() => open(sale)} aria-label={`Anular venda ${sale.number}`}>
                   Anular venda
                 </Button>
               )}

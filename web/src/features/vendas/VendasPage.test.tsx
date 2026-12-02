@@ -73,8 +73,8 @@ it('o gestor anula uma venda com motivo: envia o motivo sem espaços nas pontas 
   const user = userEvent.setup()
   renderAt()
   // Uma venda já anulada não tem botão.
-  await user.click(await screen.findByRole('button', { name: 'Anular a venda V-000002' }))
-  expect(screen.queryByRole('button', { name: 'Anular a venda V-000001' })).not.toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Anular venda V-000002' }))
+  expect(screen.queryByRole('button', { name: 'Anular venda V-000001' })).not.toBeInTheDocument()
   expect(days[0]).toBe(today)
 
   await fill(user, screen.getByLabelText('Motivo da anulação'), '  Cliente desistiu  ')
@@ -86,13 +86,13 @@ it('o gestor anula uma venda com motivo: envia o motivo sem espaços nas pontas 
   expect(posted).toEqual([{ id: 's-2', body: { reason: 'Cliente desistiu' } }])
   const list = screen.getByRole('list', { name: 'Vendas' })
   expect(await within(list).findAllByText('Anulada')).toHaveLength(2)
-  expect(screen.queryByRole('button', { name: /^Anular a venda/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Anular venda V-/ })).not.toBeInTheDocument()
 })
 
 it('sem motivo não envia nada', async () => {
   const user = userEvent.setup()
   renderAt()
-  await user.click(await screen.findByRole('button', { name: 'Anular a venda V-000002' }))
+  await user.click(await screen.findByRole('button', { name: 'Anular venda V-000002' }))
   await fill(user, screen.getByLabelText('Motivo da anulação'), '   ')
   await user.click(screen.getByRole('button', { name: 'Confirmar anulação' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Indica o motivo da anulação.')
@@ -108,7 +108,7 @@ it('se outro gestor já a anulou (409), mostra a mensagem da API e relê a lista
   )
   const user = userEvent.setup()
   renderAt()
-  await user.click(await screen.findByRole('button', { name: 'Anular a venda V-000002' }))
+  await user.click(await screen.findByRole('button', { name: 'Anular venda V-000002' }))
   const reads = days.length
   await fill(user, screen.getByLabelText('Motivo da anulação'), 'Engano no peso')
   await user.click(screen.getByRole('button', { name: 'Confirmar anulação' }))
@@ -119,7 +119,7 @@ it('se outro gestor já a anulou (409), mostra a mensagem da API e relê a lista
 
 it('outro dia pede as vendas desse dia', async () => {
   renderAt()
-  await screen.findByRole('button', { name: 'Anular a venda V-000002' })
+  await screen.findByRole('button', { name: 'Anular venda V-000002' })
   sales = []
   const yesterday = addDays(today, -1)
   // Um campo de data muda de uma vez, pelo seletor do browser.
