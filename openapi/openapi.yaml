@@ -711,6 +711,39 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
   /sales:
+    get:
+      tags: [sales]
+      operationId: listSales
+      summary: Lista as vendas de um dia
+      description: |
+        As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+        recente para a mais antiga, com as linhas, concluídas e anuladas. É
+        aqui que o gestor encontra a venda a anular (UC-07).
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Dia de Lisboa (AAAA-MM-DD). Sem ele, hoje.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Vendas do dia (a lista pode estar vazia)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
     post:
       tags: [sales]
       operationId: createSale
@@ -761,6 +794,51 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /sales/{id}/void:
+    post:
+      tags: [sales]
+      operationId: voidSale
+      summary: Anula uma venda
+      description: |
+        Só o gestor, com motivo (UC-07, RF-10). Numa só transação, a venda é
+        bloqueada, cada quantidade volta ao lote de onde saiu (um movimento
+        anulacao por lote, com o motivo, mesmo que o lote já esteja fora de
+        validade; ADR-0010) e a venda fica anulada. Uma venda só se anula uma
+        vez: a segunda tentativa responde 409 e não mexe no stock.
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidSaleInput"
+      responses:
+        "200":
+          description: Venda anulada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
@@ -1173,6 +1251,16 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SaleItem"
+    VoidSaleInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Porquê (por exemplo "cliente desistiu", "engano no peso"). Obrigatório; os espaços nas pontas não contam.
     SaleItem:
       type: object
       required: [productId, productName, unit, quantityMilli, unitPriceCents, vatRate, lineTotalCents, vatCents]

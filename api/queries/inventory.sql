@@ -109,3 +109,15 @@ WHERE product_id = sqlc.arg(product_id)
   AND expires_on >= sqlc.arg(today)::date
 ORDER BY expires_on, created_at, id
 FOR UPDATE;
+
+-- What a sale took from each lot (#16): the sum of its "venda" movements per
+-- lot, as a positive quantity. Sorted as a sale locks lots (product id, then
+-- FEFO), so a void and a concurrent sale lock shared lots in the same order
+-- and never deadlock.
+-- name: SaleTakenByLot :many
+SELECT m.lot_id, (-sum(m.quantity) * 1000)::bigint AS quantity_milli
+FROM stock_movements m
+JOIN stock_lots l ON l.id = m.lot_id
+WHERE m.sale_id = sqlc.arg(sale_id)::uuid AND m.type = 'venda'
+GROUP BY m.lot_id, l.product_id, l.expires_on, l.created_at
+ORDER BY l.product_id, l.expires_on, l.created_at, m.lot_id;

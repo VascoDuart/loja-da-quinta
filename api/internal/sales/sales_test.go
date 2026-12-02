@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -150,6 +151,10 @@ type fakeRepo struct {
 	byKey   map[string]Sale
 	hashes  map[string][]byte
 	creates int
+	// voidReasons holds the reason of each Void call.
+	voidReasons []string
+	// listFrom and listTo are the bounds of the last ListBetween call.
+	listFrom, listTo time.Time
 	// createErr, when set, is returned by Create instead of recording.
 	createErr error
 }
@@ -182,6 +187,16 @@ func (f *fakeRepo) SaleByKey(_ context.Context, userID uuid.UUID, key string) (S
 	return s, f.hashes[k], nil
 }
 
+func (f *fakeRepo) Void(_ context.Context, id, _ uuid.UUID, reason string) (Sale, error) {
+	f.voidReasons = append(f.voidReasons, reason)
+	return Sale{ID: id, Status: StatusVoided}, nil
+}
+
+func (f *fakeRepo) ListBetween(_ context.Context, from, to time.Time) ([]Sale, error) {
+	f.listFrom, f.listTo = from, to
+	return []Sale{}, nil
+}
+
 type fakeProducts map[uuid.UUID]Product
 
 func (f fakeProducts) ProductsByID(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]Product, error) {
@@ -201,7 +216,7 @@ func oneTomato() NewSale {
 }
 
 func TestRegisterRefusesWithoutRole(t *testing.T) {
-	svc := NewService(newFakeRepo(), fakeProducts(catalogOf(tomato)))
+	svc := NewService(newFakeRepo(), fakeProducts(catalogOf(tomato)), time.Now)
 	if _, _, err := svc.Register(context.Background(), identity.Principal{UserID: uuid.New()}, key, oneTomato()); !errors.Is(err, identity.ErrForbidden) {
 		t.Fatalf("want ErrForbidden, got %v", err)
 	}
@@ -209,7 +224,7 @@ func TestRegisterRefusesWithoutRole(t *testing.T) {
 
 func TestRegisterReplaysTheSameCart(t *testing.T) {
 	repo := newFakeRepo()
-	svc := NewService(repo, fakeProducts(catalogOf(tomato)))
+	svc := NewService(repo, fakeProducts(catalogOf(tomato)), time.Now)
 	ctx := context.Background()
 	first, created, err := svc.Register(ctx, clerk, key, oneTomato())
 	if err != nil || !created {
@@ -228,7 +243,7 @@ func TestRegisterReplaysTheSameCart(t *testing.T) {
 }
 
 func TestRegisterRefusesAKeyReusedForAnotherCart(t *testing.T) {
-	svc := NewService(newFakeRepo(), fakeProducts(catalogOf(tomato)))
+	svc := NewService(newFakeRepo(), fakeProducts(catalogOf(tomato)), time.Now)
 	ctx := context.Background()
 	if _, _, err := svc.Register(ctx, clerk, key, oneTomato()); err != nil {
 		t.Fatal(err)
@@ -243,7 +258,7 @@ func TestRegisterRefusesAKeyReusedForAnotherCart(t *testing.T) {
 func TestRegisterNamesTheProductThatFallsShort(t *testing.T) {
 	repo := newFakeRepo()
 	repo.createErr = &InsufficientStockError{ProductID: tomato.ID, AvailableMilli: 500}
-	svc := NewService(repo, fakeProducts(catalogOf(tomato)))
+	svc := NewService(repo, fakeProducts(catalogOf(tomato)), time.Now)
 	_, _, err := svc.Register(context.Background(), clerk, key, oneTomato())
 	var short *InsufficientStockError
 	if !errors.As(err, &short) || short.ProductName != "Tomate" || short.Unit != "kg" {

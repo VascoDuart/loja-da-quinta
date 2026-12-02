@@ -11,6 +11,37 @@ import * as zod from 'zod';
 
 
 /**
+ * As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+ * recente para a mais antiga, com as linhas, concluídas e anuladas. É
+ * aqui que o gestor encontra a venda a anular (UC-07).
+ * @summary Lista as vendas de um dia
+ */
+export const ListSalesQueryParams = zod.object({
+  "date": zod.iso.date().optional().describe('Dia de Lisboa (AAAA-MM-DD). Sem ele, hoje.')
+})
+
+export const ListSalesResponseItem = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().describe('Número interno do registo (V-000042). Não é um número de fatura.'),
+  "payment": zod.enum(['numerario', 'mbway']),
+  "status": zod.enum(['concluida', 'anulada']),
+  "totalCents": zod.int(),
+  "vatCents": zod.int().describe('IVA contido no total (soma do IVA de cada linha).'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "productName": zod.string().describe('Nome do produto no momento da venda.'),
+  "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
+  "quantityMilli": zod.int(),
+  "unitPriceCents": zod.int().describe('Preço por unidade no momento da venda, com IVA.'),
+  "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
+  "lineTotalCents": zod.int(),
+  "vatCents": zod.int()
+}))
+})
+export const ListSalesResponse = zod.array(ListSalesResponseItem)
+
+/**
  * O preço e o IVA de cada linha vêm sempre do catálogo (os preços já
  * incluem IVA); o cliente só envia o produto e a quantidade, em
  * milésimos da unidade. Cada linha é arredondada ao cêntimo (meio para
@@ -46,6 +77,46 @@ export const CreateSaleBody = zod.object({
 })
 
 export const CreateSaleResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().describe('Número interno do registo (V-000042). Não é um número de fatura.'),
+  "payment": zod.enum(['numerario', 'mbway']),
+  "status": zod.enum(['concluida', 'anulada']),
+  "totalCents": zod.int(),
+  "vatCents": zod.int().describe('IVA contido no total (soma do IVA de cada linha).'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "productName": zod.string().describe('Nome do produto no momento da venda.'),
+  "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
+  "quantityMilli": zod.int(),
+  "unitPriceCents": zod.int().describe('Preço por unidade no momento da venda, com IVA.'),
+  "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
+  "lineTotalCents": zod.int(),
+  "vatCents": zod.int()
+}))
+})
+
+/**
+ * Só o gestor, com motivo (UC-07, RF-10). Numa só transação, a venda é
+ * bloqueada, cada quantidade volta ao lote de onde saiu (um movimento
+ * anulacao por lote, com o motivo, mesmo que o lote já esteja fora de
+ * validade; ADR-0010) e a venda fica anulada. Uma venda só se anula uma
+ * vez: a segunda tentativa responde 409 e não mexe no stock.
+ * @summary Anula uma venda
+ */
+export const VoidSaleParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const voidSaleBodyReasonMax = 500;
+
+
+
+export const VoidSaleBody = zod.object({
+  "reason": zod.string().min(1).max(voidSaleBodyReasonMax).describe('Porquê (por exemplo "cliente desistiu", "engano no peso"). Obrigatório; os espaços nas pontas não contam.')
+})
+
+export const VoidSaleResponse = zod.object({
   "id": zod.uuid(),
   "number": zod.string().describe('Número interno do registo (V-000042). Não é um número de fatura.'),
   "payment": zod.enum(['numerario', 'mbway']),

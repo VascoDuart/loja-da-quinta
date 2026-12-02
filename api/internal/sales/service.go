@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,11 +16,41 @@ import (
 type Service struct {
 	repo     Repo
 	products Products
+	now      func() time.Time
 }
 
-// NewService creates the service.
-func NewService(repo Repo, products Products) *Service {
-	return &Service{repo: repo, products: products}
+// NewService creates the service. now is the clock (time.Now; a fixed one in
+// the tests).
+func NewService(repo Repo, products Products, now func() time.Time) *Service {
+	return &Service{repo: repo, products: products, now: now}
+}
+
+// Void voids a sale (UC-07, RF-10): only the manager, with a reason. The
+// stock goes back to the lots it came from. A sale is voided only once
+// (*AlreadyVoidedError).
+func (s *Service) Void(ctx context.Context, actor identity.Principal, id uuid.UUID, reason string) (Sale, error) {
+	if err := requireGestor(actor); err != nil {
+		return Sale{}, err
+	}
+	reason, err := VoidReason(reason)
+	if err != nil {
+		return Sale{}, err
+	}
+	return s.repo.Void(ctx, id, actor.UserID, reason)
+}
+
+// ListDay returns the sales of a day in Lisbon (today when day is zero), most
+// recent first, completed and voided: where the manager finds the sale to
+// void. Only the manager.
+func (s *Service) ListDay(ctx context.Context, actor identity.Principal, day time.Time) ([]Sale, error) {
+	if err := requireGestor(actor); err != nil {
+		return nil, err
+	}
+	if day.IsZero() {
+		day = Today(s.now())
+	}
+	from, to := DayBounds(day)
+	return s.repo.ListBetween(ctx, from, to)
 }
 
 // Register records a counter sale (UC-06). Prices and VAT come from the
@@ -82,6 +113,14 @@ func (s *Service) replay(ctx context.Context, userID uuid.UUID, key string, hash
 		return Sale{}, ErrKeyReused
 	}
 	return sale, nil
+}
+
+// requireGestor accepts only the manager (docs/security/authz-matrix.md).
+func requireGestor(actor identity.Principal) error {
+	if actor.Role != identity.RoleGestor || actor.UserID == uuid.Nil {
+		return identity.ErrForbidden
+	}
+	return nil
 }
 
 // requireStaff accepts the clerk and the manager (docs/security/authz-matrix.md).

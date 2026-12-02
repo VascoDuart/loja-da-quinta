@@ -10,8 +10,14 @@ import (
 // (422). Nothing is recorded.
 var ErrKeyReused = errors.New("idempotency key already used for another sale")
 
-// ErrSaleNotFound: no sale with that idempotency key.
+// ErrSaleNotFound: no sale with that id or idempotency key.
 var ErrSaleNotFound = errors.New("sale not found")
+
+// AlreadyVoidedError: the sale was already voided; a sale is voided only once
+// and the stock is not touched again (409).
+type AlreadyVoidedError struct{ Number string }
+
+func (e *AlreadyVoidedError) Error() string { return "sale already voided" }
 
 // errKeyTaken: Repo.Create found the key already taken (another request with
 // it committed first). The service reads that sale back.

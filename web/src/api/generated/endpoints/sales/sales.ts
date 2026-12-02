@@ -8,19 +8,30 @@
  * OpenAPI spec version: 0.1.0
  */
 import {
-  useMutation
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  ListSalesParams,
   ProblemResponse,
   Sale,
-  SaleInput
+  SaleInput,
+  VoidSaleInput
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -28,6 +39,160 @@ import type { ErrorType } from '../../../http';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export type listSalesResponse200 = {
+  data: Sale[]
+  status: 200
+}
+
+export type listSalesResponse400 = {
+  data: ProblemResponse
+  status: 400
+}
+
+export type listSalesResponse401 = {
+  data: ProblemResponse
+  status: 401
+}
+
+export type listSalesResponse403 = {
+  data: ProblemResponse
+  status: 403
+}
+
+export type listSalesResponseSuccess = (listSalesResponse200) & {
+  headers: Headers;
+};
+export type listSalesResponseError = (listSalesResponse400 | listSalesResponse401 | listSalesResponse403) & {
+  headers: Headers;
+};
+
+export type listSalesResponse = (listSalesResponseSuccess | listSalesResponseError)
+
+export const getListSalesUrl = (params?: ListSalesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/sales?${stringifiedParams}` : `/api/v1/sales`
+}
+
+/**
+ * As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+ * recente para a mais antiga, com as linhas, concluídas e anuladas. É
+ * aqui que o gestor encontra a venda a anular (UC-07).
+ * @summary Lista as vendas de um dia
+ */
+export const listSales = async (params?: ListSalesParams, options?: Parameters<typeof apiFetch>[1]): Promise<listSalesResponse> => {
+
+  return apiFetch<listSalesResponse>(getListSalesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSalesQueryKey = (params?: ListSalesParams,) => {
+    return [
+    `/api/v1/sales`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSalesQueryOptions = <TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSalesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSales>>> = ({ signal }) => listSales(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSalesQueryResult = NonNullable<Awaited<ReturnType<typeof listSales>>>
+export type ListSalesQueryError = ErrorType<ProblemResponse>
+
+
+export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
+ params: undefined |  ListSalesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSales>>,
+          TError,
+          Awaited<ReturnType<typeof listSales>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
+ params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSales>>,
+          TError,
+          Awaited<ReturnType<typeof listSales>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
+ params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Lista as vendas de um dia
+ */
+
+export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
+ params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSalesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
 
 
 
@@ -172,4 +337,141 @@ export const useCreateSale = <TError = ErrorType<ProblemResponse>,
         TContext
       > => {
       return useMutation(getCreateSaleMutationOptions(options), queryClient);
+    }
+    export type voidSaleResponse200 = {
+  data: Sale
+  status: 200
+}
+
+export type voidSaleResponse400 = {
+  data: ProblemResponse
+  status: 400
+}
+
+export type voidSaleResponse401 = {
+  data: ProblemResponse
+  status: 401
+}
+
+export type voidSaleResponse403 = {
+  data: ProblemResponse
+  status: 403
+}
+
+export type voidSaleResponse404 = {
+  data: ProblemResponse
+  status: 404
+}
+
+export type voidSaleResponse409 = {
+  data: ProblemResponse
+  status: 409
+}
+
+export type voidSaleResponse422 = {
+  data: ProblemResponse
+  status: 422
+}
+
+export type voidSaleResponseSuccess = (voidSaleResponse200) & {
+  headers: Headers;
+};
+export type voidSaleResponseError = (voidSaleResponse400 | voidSaleResponse401 | voidSaleResponse403 | voidSaleResponse404 | voidSaleResponse409 | voidSaleResponse422) & {
+  headers: Headers;
+};
+
+export type voidSaleResponse = (voidSaleResponseSuccess | voidSaleResponseError)
+
+export const getVoidSaleUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/sales/${id}/void`
+}
+
+/**
+ * Só o gestor, com motivo (UC-07, RF-10). Numa só transação, a venda é
+ * bloqueada, cada quantidade volta ao lote de onde saiu (um movimento
+ * anulacao por lote, com o motivo, mesmo que o lote já esteja fora de
+ * validade; ADR-0010) e a venda fica anulada. Uma venda só se anula uma
+ * vez: a segunda tentativa responde 409 e não mexe no stock.
+ * @summary Anula uma venda
+ */
+export const voidSale = async (id: string,
+    voidSaleInput: VoidSaleInput, options?: Parameters<typeof apiFetch>[1]): Promise<voidSaleResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<voidSaleResponse>(getVoidSaleUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(voidSaleInput)
+  }
+);}
+
+
+
+
+
+export const getVoidSaleMutationKey = () => ['voidSale'] as const;
+
+export const getVoidSaleMutationOptions = <TError = ErrorType<ProblemResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof voidSale>>, TError,VoidSaleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof voidSale>>, TError,VoidSaleMutationVariables, TContext> => {
+
+const mutationKey = getVoidSaleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof voidSale>>, VoidSaleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  voidSale(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VoidSaleMutationResult = NonNullable<Awaited<ReturnType<typeof voidSale>>>
+    export type VoidSaleMutationBody = VoidSaleInput
+    export type VoidSaleMutationError = ErrorType<ProblemResponse>
+    export type VoidSaleMutationVariables = {id: string;data: VoidSaleInput}
+
+    /**
+ * @summary Anula uma venda
+ */
+export const useVoidSale = <TError = ErrorType<ProblemResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof voidSale>>, TError,VoidSaleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof voidSale>>,
+        TError,
+        VoidSaleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVoidSaleMutationOptions(options), queryClient);
     }

@@ -4,7 +4,7 @@ import { type Browser, expect, type Page, test, type TestInfo } from '@playwrigh
 import { addDays, lisbonToday } from '../src/shared/lib/format'
 import { login } from './accounts'
 import { ensureProduct } from './products'
-import { openAdjustments, registerLot, remaining, submitAdjustment, writeOffExpiredLots } from './stock'
+import { openAdjustments, registerLot, remaining, writeOffExpiredLots } from './stock'
 
 /**
  * Counter sale (UC-06) end to end. It also runs against staging, where sales,
@@ -12,8 +12,9 @@ import { openAdjustments, registerLot, remaining, submitAdjustment, writeOffExpi
  *
  * - each device always uses the same internal product ("E2E Venda <device>",
  *   2,50 € / kg), never the public one the catalog tests check;
- * - each run sells 1 kg and the manager puts it back with an adjustment, so
- *   the lot never runs out; only one sale record per run is left behind;
+ * - each run sells 1 kg and the manager voids that sale (UC-07), which puts
+ *   the kilo back in the same lot, so the lot never runs out; the sale stays
+ *   on record as voided, and voided sales do not count in the reports;
  * - a lot is only registered when there is none within its expiry date with
  *   at least 1 kg, and it lasts 90 days; expired test lots are written off.
  */
@@ -55,7 +56,10 @@ async function openSale(browser: Browser) {
   return { context, page }
 }
 
-test('the clerk records a sale of 1 kg and the manager puts the stock back', async ({ browser, page }, testInfo) => {
+test('the clerk records a sale of 1 kg and the manager voids it, putting the stock back', async ({
+  browser,
+  page,
+}, testInfo) => {
   const name = await prepare(browser, page, testInfo)
   const before = await remaining(validLots(page).first())
 
@@ -68,22 +72,29 @@ test('the clerk records a sale of 1 kg and the manager puts the stock back', asy
   await expect(sale.getByTestId('venda-total')).toHaveText('2,50 €')
   await sale.getByRole('button', { name: 'Confirmar registo de venda' }).click()
 
-  await expect(sale.getByRole('heading', { name: /^Venda V-\d+ registada$/ })).toBeVisible()
+  const heading = sale.getByRole('heading', { name: /^Venda V-\d+ registada$/ })
+  await expect(heading).toBeVisible()
+  const number = /V-\d+/.exec(await heading.innerText())?.[0] ?? ''
   await expect(sale.getByRole('table')).toContainText(name)
   await expect(sale.getByRole('table')).toContainText('2,50 €')
   await sale.getByRole('button', { name: 'Nova venda' }).click()
   await expect(sale.getByRole('button', { name: 'Confirmar registo de venda' })).toBeDisabled()
   await clerk.context.close()
 
-  // FEFO took the kilo from the lot that expires first: put it back.
+  // FEFO took the kilo from the lot that expires first.
   await openAdjustments(page, name)
-  const lot = validLots(page).first()
-  await expect(lot).not.toHaveAccessibleName(new RegExp(`restam ${before} kg`))
-  await lot.check()
-  await submitAdjustment(page, 'Ajuste para mais', '1', 'E2E: repor a venda de teste')
-  await expect(page.getByRole('status').filter({ hasText: 'Ajuste registado' })).toContainText(
-    `O lote fica com ${before} kg.`,
-  )
+  await expect(validLots(page).first()).not.toHaveAccessibleName(new RegExp(`restam ${before} kg`))
+
+  // The manager voids the sale: the kilo goes back to that same lot.
+  await page.goto('/app/vendas')
+  await page.getByRole('button', { name: `Anular a venda ${number}` }).click()
+  await page.getByLabel('Motivo da anulação').fill('E2E: anular a venda de teste')
+  await page.getByRole('button', { name: 'Confirmar anulação' }).click()
+  await expect(page.getByRole('status').filter({ hasText: `Venda ${number} anulada` })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Anular a venda ${number}` })).toHaveCount(0)
+
+  await openAdjustments(page, name)
+  await expect(validLots(page).first()).toHaveAccessibleName(new RegExp(`restam ${before} kg`))
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -113,6 +124,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sale.getByRole('alert')).toBeVisible()
       await axe()
       await clerk.context.close()
+    })
+
+    test('/app/vendas has no WCAG 2.1 AA problems', async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await login(page, 'gestor', '/app/vendas')
+      // The sales of today: the run above leaves at least its voided sale.
+      await expect(page.getByRole('list', { name: 'Vendas' }).getByRole('listitem').first()).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     })
   })
 }

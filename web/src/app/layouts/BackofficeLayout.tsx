@@ -11,6 +11,7 @@ import {
   IconStock,
   IconUtilizadores,
   IconVenda,
+  IconVendas,
 } from '../../shared/ui/icons'
 import { backofficeNav, type Role, roleLabel, type RouteHandle } from '../routes'
 import { useDocumentTitle, usePageTitle } from '../useDocumentTitle'
@@ -18,6 +19,7 @@ import { useDocumentTitle, usePageTitle } from '../useDocumentTitle'
 const icons: Record<string, ReactNode> = {
   '/app/painel': <IconPainel />,
   '/app/venda': <IconVenda />,
+  '/app/vendas': <IconVendas />,
   '/app/stock': <IconStock />,
   '/app/produtos': <IconProdutos />,
   '/app/relatorios': <IconRelatorios />,

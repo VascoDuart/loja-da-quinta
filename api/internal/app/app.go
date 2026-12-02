@@ -80,6 +80,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, pool *pgxpool
 	salesSvc := sales.NewService(
 		sales.NewPostgresStore(pool, saleStock{store: inventoryStore, now: o.now}),
 		saleProducts{catalogSvc},
+		o.now,
 	)
 
 	api := httpapi.New(
@@ -163,9 +164,9 @@ func (c saleProducts) ProductsByID(ctx context.Context, ids []uuid.UUID) (map[uu
 	return out, nil
 }
 
-// saleStock takes a sale's stock with the inventory store, in the sale's
-// transaction, and turns a shortage into the sales module's error. "Today" is
-// the day in Lisbon on the stock's clock.
+// saleStock takes (and, on a void, puts back) a sale's stock with the
+// inventory store, in the sale's transaction, and turns a shortage into the
+// sales module's error. "Today" is the day in Lisbon on the stock's clock.
 type saleStock struct {
 	store *inventory.PostgresStore
 	now   func() time.Time
@@ -182,4 +183,10 @@ func (s saleStock) TakeForSale(ctx context.Context, tx pgx.Tx, saleID, userID uu
 		return &sales.InsufficientStockError{ProductID: short.ProductID, AvailableMilli: short.AvailableMilli, Unit: short.Unit}
 	}
 	return err
+}
+
+// ReturnSale puts a voided sale's stock back in its lots, in the sale's
+// transaction.
+func (s saleStock) ReturnSale(ctx context.Context, tx pgx.Tx, saleID, userID uuid.UUID, reason string) error {
+	return s.store.ReturnSale(ctx, tx, inventory.SaleReturn{SaleID: saleID, UserID: userID, Reason: reason})
 }
