@@ -26,7 +26,7 @@ flowchart LR
 
 | Camada | Tecnologia |
 |---|---|
-| Frontend | React + TypeScript, Vite, React Router, TanStack Query, shadcn/ui, Tailwind |
+| Frontend | React + TypeScript, Vite, React Router, TanStack Query, design system próprio com modo claro e escuro |
 | Backend | Go, `net/http`, arquitetura hexagonal, `pgx` + `sqlc`, `goose` |
 | Contrato | OpenAPI 3.1, com código gerado para os dois lados (`oapi-codegen`, `orval`) |
 | Base de dados | PostgreSQL 16 |
@@ -39,8 +39,9 @@ flowchart LR
 | Área | Documentos |
 |---|---|
 | Requisitos | [Casos de uso](docs/requirements/use-cases.md) · [Funcionais](docs/requirements/functional.md) · [Não funcionais](docs/requirements/non-functional.md) |
-| Arquitetura | [Visão geral (C4)](docs/architecture/overview.md) · [Backend](docs/architecture/backend.md) · [Frontend](docs/architecture/frontend.md) · [Modelo de dados](docs/architecture/data-model.md) |
+| Arquitetura | [Visão geral (C4)](docs/architecture/overview.md) · [Backend](docs/architecture/backend.md) · [Frontend](docs/architecture/frontend.md) · [Modelo de dados](docs/architecture/data-model.md) · [DevOps](docs/architecture/devops.md) |
 | Decisões | [ADRs](docs/adr/README.md) |
+| Design | [Design system](docs/design/design-system.md) |
 | Segurança | [Controlos](docs/security/controls.md) · [Modelo de ameaças](docs/security/threat-model.md) · [Matriz de autorização](docs/security/authz-matrix.md) · [ASVS](docs/security/asvs-checklist.md) · [Política](SECURITY.md) |
 | Processo | [Branches, commits e definição de pronto](CONTRIBUTING.md) |
 
@@ -52,13 +53,32 @@ flowchart LR
 - **Mesma origem** ([ADR-0007](docs/adr/0007-mesma-origem-via-rewrite.md)): a Vercel encaminha `/api/*` para a API, sem CORS e com cookies `SameSite=Strict`.
 - **Dinheiro em cêntimos** ([ADR-0009](docs/adr/0009-dinheiro-em-centimos.md)) e **stock por lotes com FEFO** ([ADR-0010](docs/adr/0010-stock-por-lotes-fefo.md)).
 
+**Staging:** <https://loja-da-quinta-staging.vercel.app>, publicado a cada merge na `dev` (ver [ambientes](docs/architecture/overview.md#staging)).
+
 ## Correr localmente
 
-Requisitos: Docker. Mais tarde, Go 1.26+ e Node 24+.
+Requisitos: Docker, Go 1.26+ e Node 24+.
 
 ```bash
-cp .env.example .env      # muda as palavras-passe
-docker compose up -d      # PostgreSQL 16 com os papéis migrator, app e readonly
+cp .env.example .env            # muda as palavras-passe
+docker compose up -d --build    # PostgreSQL 16, migrações e API
+make dev-users                  # gestor@loja.test e funcionario@loja.test (palavra-passe DEV_USER_PASSWORD)
+make web-dev                    # http://localhost:5173
+```
+
+Comandos da API (testes, lint, geração de código): ver [api/README.md](api/README.md) ou `make help`.
+
+**Primeiro gestor num ambiente novo:** a palavra-passe é pedida no terminal, sem aparecer no ecrã nem no histórico.
+
+```bash
+cd api && DATABASE_URL="postgres://..." go run ./cmd/createuser -email maria@quinta.pt -name Maria -role gestor
+```
+
+Testes E2E (Playwright), a partir de `web/`, com a API do compose e as contas do `make dev-users`:
+
+```bash
+npx playwright install chromium   # só da primeira vez
+npm run e2e                       # arranca o Vite e usa a API em localhost:8080
 ```
 
 Para usar o DBeaver: ligação PostgreSQL a `localhost:5432`, base de dados `loja`, utilizador `readonly` e a palavra-passe definida no `.env`.
@@ -78,13 +98,18 @@ Para usar o DBeaver: ligação PostgreSQL a `localhost:5432`, base de dados `loj
 
 - [x] Requisitos, arquitetura, ADRs e modelo de ameaças
 - [x] Estrutura do repositório e PostgreSQL local
-- [ ] Spike: rewrite da Vercel contra o arranque a frio da Render (ADR-0007)
-- [ ] Esqueleto da API (health checks, middleware, configuração) e pipeline de CI
-- [ ] Esqueleto do frontend e deploy em staging
-- [ ] Autenticação e utilizadores (UC-01, UC-02)
-- [ ] Produtos e categorias (UC-03), catálogo público (UC-10)
-- [ ] Stock por lotes (UC-04, UC-05, UC-09)
+- [x] Spike: rewrite da Vercel contra o arranque a frio da Render (ADR-0007)
+- [x] Esqueleto da API (health checks, middleware, configuração)
+- [x] Pipeline de CI e análise de segurança
+- [x] Esqueleto do frontend e deploy em staging
+- [x] Autenticação e utilizadores (UC-01, UC-02)
+- [x] Produtos e categorias (UC-03), catálogo público (UC-10)
+- [x] Stock por lotes (UC-04, UC-05, UC-09)
 - [ ] Vendas ao balcão (UC-06, UC-07)
 - [ ] Relatórios e auditoria (UC-08, UC-11)
 - [ ] v1.0.0 em produção
 - [ ] v2: contas de cliente e encomendas para levantamento
+
+## Licença
+
+[MIT](LICENSE). Vulnerabilidades de segurança reportam-se em privado: ver [SECURITY.md](SECURITY.md).

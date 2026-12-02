@@ -31,3 +31,7 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+/web/blob-report/
+
+# Claude Code: a configuração local de cada pessoa não se partilha
+.claude/settings.local.json

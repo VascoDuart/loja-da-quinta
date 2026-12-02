@@ -1,0 +1,32 @@
+# sqlc gera código Go tipado a partir de SQL escrito à mão (ADR-0004).
+# O esquema vem das migrações; as queries ficam em queries/.
+# Corre com: make api-sqlc (usa a imagem Docker oficial, sem instalar nada).
+#
+# Cada módulo tem o seu ficheiro em queries/ e só usa as suas queries
+# (um módulo nunca lê as tabelas de outro, ADR-0001).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/platform/db/sqlcgen
+        sql_package: pgx/v5
+        emit_interface: true
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time
+          # Um dia do calendário (colheita, validade): meia-noite UTC.
+          - db_type: date
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              type: time.Time
+              pointer: true

@@ -9,6 +9,18 @@ servers:
   - url: /api/v1
 tags:
   - name: health
+  - name: auth
+    description: Sessão dos utilizadores internos (ADR-0005)
+  - name: users
+    description: Gestão dos utilizadores internos pelo gestor (UC-02)
+  - name: catalog
+    description: Categorias, produtos e imagens (UC-03, ADR-0014)
+  - name: inventory
+    description: Stock por lotes, com colheita e validade (UC-04, ADR-0010)
+  - name: sales
+    description: Registo de vendas ao balcão (UC-06, ADR-0011). Não é um documento fiscal.
+  - name: reports
+    description: Relatórios de vendas para o gestor (UC-08)
 paths:
   /healthz:
     get:
@@ -38,6 +50,882 @@ paths:
                 $ref: "#/components/schemas/Health"
         "503":
           $ref: "#/components/responses/Problem"
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Inicia sessão com e-mail e palavra-passe
+      description: |
+        Devolve o access token (15 min) no corpo e o refresh token (7 dias) num
+        cookie HttpOnly. O erro é sempre o mesmo para e-mail desconhecido,
+        palavra-passe errada ou conta desativada.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessionStarted"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      summary: Renova a sessão com o refresh token do cookie
+      description: |
+        Roda o refresh token: o antigo deixa de valer e chega um novo no
+        cookie. Se aparecer um refresh já usado, a família inteira é revogada
+        (deteção de reutilização) e a sessão termina.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+        - $ref: "#/components/parameters/RefreshCookie"
+      responses:
+        "200":
+          $ref: "#/components/responses/SessionStarted"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/SessionEnded"
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Termina a sessão
+      description: Revoga a família do refresh token e apaga o cookie. Responde 204 mesmo sem sessão.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+        - $ref: "#/components/parameters/RefreshCookie"
+      responses:
+        "204":
+          description: Sessão terminada
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/ClearRefreshCookie"
+        "400":
+          $ref: "#/components/responses/Problem"
+  /me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Utilizador da sessão atual
+      security:
+        - bearerAuth: [funcionario, gestor]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      summary: Lista os utilizadores, ativos e desativados
+      security:
+        - bearerAuth: [gestor]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ManagedUser"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [users]
+      operationId: createUser
+      summary: Cria um utilizador
+      security:
+        - bearerAuth: [gestor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUser"
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedUser"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /users/{id}:
+    patch:
+      tags: [users]
+      operationId: updateUser
+      summary: Edita um utilizador (nome, papel, estado ou palavra-passe)
+      description: |
+        Desativar, mudar o papel ou definir uma palavra-passe nova termina
+        todas as sessões do utilizador. Não há DELETE: um utilizador fica
+        sempre no histórico (vendas, auditoria) e só se desativa. O gestor
+        não pode desativar nem tirar o papel de gestor à própria conta.
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedUser"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /categories:
+    get:
+      tags: [catalog]
+      operationId: listCategories
+      summary: Lista as categorias, com o número de produtos de cada uma
+      security:
+        - bearerAuth: [funcionario, gestor]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [catalog]
+      operationId: createCategory
+      summary: Cria uma categoria
+      security:
+        - bearerAuth: [gestor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /categories/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [catalog]
+      operationId: renameCategory
+      summary: Muda o nome de uma categoria
+      security:
+        - bearerAuth: [gestor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [catalog]
+      operationId: deleteCategory
+      summary: Apaga uma categoria sem produtos
+      security:
+        - bearerAuth: [gestor]
+      responses:
+        "204":
+          description: Apagada
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /products:
+    get:
+      tags: [catalog]
+      operationId: listProducts
+      summary: Lista todos os produtos, ativos e inativos
+      security:
+        - bearerAuth: [funcionario, gestor]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [catalog]
+      operationId: createProduct
+      summary: Cria um produto
+      security:
+        - bearerAuth: [gestor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          $ref: "#/components/responses/ProductWithETag"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /products/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [catalog]
+      operationId: getProduct
+      summary: Um produto, com o ETag para o editar
+      security:
+        - bearerAuth: [funcionario, gestor]
+      responses:
+        "200":
+          $ref: "#/components/responses/ProductWithETag"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [catalog]
+      operationId: updateProduct
+      summary: Substitui os dados de um produto
+      description: |
+        Exige If-Match com a versão lida (o ETag, ou o campo version). Se
+        outra pessoa mudou o produto entretanto, responde 412 e não grava:
+        nenhuma alteração se perde sem aviso. A unidade de um produto que já
+        tem lotes de stock não muda (409): as quantidades dos lotes estão
+        nessa unidade.
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "200":
+          $ref: "#/components/responses/ProductWithETag"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [catalog]
+      operationId: deleteProduct
+      summary: Apaga um produto sem histórico
+      description: Um produto com stock ou vendas não se apaga (409); desativa-se.
+      security:
+        - bearerAuth: [gestor]
+      responses:
+        "204":
+          description: Apagado
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /products/{id}/image:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [catalog]
+      operationId: putProductImage
+      summary: Troca a imagem do produto
+      description: |
+        JPEG, PNG ou WebP até 5 MB e 40 megapíxeis. O formato é verificado
+        pelo conteúdo, nunca pelo Content-Type. A imagem é sempre
+        reprocessada em JPEG (800 px e 160 px) e o original é descartado,
+        com os metadados (EXIF, GPS) incluídos (ADR-0014).
+      security:
+        - bearerAuth: [gestor]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Imagem trocada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [catalog]
+      operationId: deleteProductImage
+      summary: Remove a imagem do produto
+      security:
+        - bearerAuth: [gestor]
+      responses:
+        "204":
+          description: Removida
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /public/products/{id}/image:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [catalog]
+      operationId: getProductImage
+      summary: Imagem de um produto (pública, imutável)
+      description: |
+        O URL só funciona com a versão atual (v), que muda sempre que a
+        imagem muda: pode ficar em cache para sempre, e as imagens não se
+        adivinham pelo ID do produto.
+      security: []
+      parameters:
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [thumb, large]
+        - name: v
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      responses:
+        "200":
+          description: JPEG
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+            ETag:
+              required: true
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /public/catalog:
+    get:
+      tags: [catalog]
+      operationId: getPublicCatalog
+      summary: Catálogo público (sem sessão)
+      description: |
+        Os produtos ativos e visíveis no catálogo, por categoria e nome.
+        Devolve só o que uma pessoa precisa para escolher: nunca quantidades
+        exatas, IVA, limiar de stock nem datas internas. A resposta pode
+        ficar 60 s em cache (Cache-Control).
+      security: []
+      responses:
+        "200":
+          description: Lista de produtos (pode estar vazia)
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CatalogItem"
+  /stock/lots:
+    get:
+      tags: [inventory]
+      operationId: listStockLots
+      summary: Lotes de um produto
+      description: |
+        Os lotes do produto que ainda têm stock (também os fora de validade,
+        para se poderem dar como quebra) ou que ainda estão dentro da
+        validade (um lote que ficou a 0 por engano ainda se pode corrigir).
+        Ordenados por validade, como sai o stock (FEFO), no máximo 200. A
+        consulta do stock de todos os produtos é o GET /stock.
+      security:
+        - bearerAuth: [funcionario, gestor]
+      parameters:
+        - name: productId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lotes (a lista pode estar vazia)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockLot"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [inventory]
+      operationId: createStockLot
+      summary: Regista uma entrada de stock (um lote)
+      description: |
+        Grava o lote e o movimento de entrada, com quem o registou, na mesma
+        transação. A quantidade vem em milésimos da unidade do produto
+        (12500 = 12,5 kg); un, molho e duzia só aceitam múltiplos de 1000. O
+        produto tem de existir e estar ativo. A colheita não pode ser no
+        futuro e a validade não pode ser anterior à colheita nem a hoje (hora
+        de Lisboa). O lote guarda a unidade do produto; se ela mudar enquanto
+        se regista, responde 409 e não grava.
+      security:
+        - bearerAuth: [funcionario, gestor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockLotInput"
+      responses:
+        "201":
+          description: Lote registado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockLot"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /stock/adjustments:
+    post:
+      tags: [inventory]
+      operationId: createStockAdjustment
+      summary: Regista um ajuste ou uma quebra num lote
+      description: |
+        Só o gestor. Um ajuste corrige o stock de um lote para mais ou para
+        menos (a quantidade tem sinal); uma quebra tira stock (quantidade
+        negativa). O motivo é obrigatório. Na mesma transação, bloqueia o
+        lote, atualiza o que resta e grava o movimento, com quem o fez. O
+        stock de um lote nunca fica negativo, nem com dois pedidos ao mesmo
+        tempo: se não houver que chegue, responde 409 e não grava nada.
+      security:
+        - bearerAuth: [gestor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockAdjustmentInput"
+      responses:
+        "201":
+          description: Movimento registado, com o lote atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockAdjustment"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /stock:
+    get:
+      tags: [inventory]
+      operationId: getStockOverview
+      summary: Consulta do stock por produto e por lote
+      description: |
+        Os produtos ativos (mesmo sem stock) e os desativados que ainda têm
+        lotes com stock, por nome. Para cada um: o stock vendável (só os lotes
+        dentro da validade, na hora de Lisboa; um lote que expira hoje ainda
+        conta), se está abaixo do limiar de stock baixo (só nos produtos
+        ativos) e os lotes com stock, por ordem FEFO, cada um com o seu
+        estado: valido, expira_em_breve (a validade é de hoje até daqui a 3
+        dias) ou fora_de_validade (não se vende: o gestor dá-o como quebra).
+      security:
+        - bearerAuth: [funcionario, gestor]
+      responses:
+        "200":
+          description: Stock de hoje (a lista de produtos pode estar vazia)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockOverview"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /sales:
+    get:
+      tags: [sales]
+      operationId: listSales
+      summary: Lista as vendas de um dia
+      description: |
+        As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+        recente para a mais antiga, com as linhas, concluídas e anuladas. É
+        aqui que o gestor encontra a venda a anular (UC-07).
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Dia de Lisboa (AAAA-MM-DD). Sem ele, hoje.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Vendas do dia (a lista pode estar vazia)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [sales]
+      operationId: createSale
+      summary: Regista uma venda ao balcão
+      description: |
+        O preço e o IVA de cada linha vêm sempre do catálogo (os preços já
+        incluem IVA); o cliente só envia o produto e a quantidade, em
+        milésimos da unidade. Cada linha é arredondada ao cêntimo (meio para
+        cima) e o total é a soma das linhas (ADR-0009). Linhas do mesmo
+        produto juntam-se numa só. Numa só transação, os lotes dentro da
+        validade de cada produto são bloqueados pela ordem da validade (FEFO,
+        ADR-0010), o stock é abatido e a venda, as linhas e os movimentos são
+        gravados. Sem stock que chegue de algum produto, responde 409 com o
+        produto e o que há, e não grava nada. A mesma Idempotency-Key (por
+        utilizador) nunca grava duas vendas: com o mesmo pedido devolve a
+        venda já gravada (200); com outro pedido responde 422.
+      security:
+        - bearerAuth: [funcionario, gestor]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Identificador único do carrinho (por exemplo um UUID), igual em todas as tentativas do mesmo pedido.
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{16,64}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaleInput"
+      responses:
+        "201":
+          description: Venda registada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "200":
+          description: A venda já tinha sido registada com esta Idempotency-Key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /sales/{id}/void:
+    post:
+      tags: [sales]
+      operationId: voidSale
+      summary: Anula uma venda
+      description: |
+        Só o gestor, com motivo (UC-07, RF-10). Numa só transação, a venda é
+        bloqueada, cada quantidade volta ao lote de onde saiu (um movimento
+        anulacao por lote, com o motivo, mesmo que o lote já esteja fora de
+        validade; ADR-0010) e a venda fica anulada. Uma venda só se anula uma
+        vez: a segunda tentativa responde 409 e não mexe no stock.
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidSaleInput"
+      responses:
+        "200":
+          description: Venda anulada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /reports/sales:
+    get:
+      tags: [reports]
+      operationId: getSalesReport
+      summary: Relatório de vendas de um intervalo
+      description: |
+        Totais, vendas por dia, semana ou mês, totais por método de pagamento e
+        os produtos que mais venderam (RF-13). Contam só as vendas concluídas
+        (as anuladas ficam de fora) e os dias são os de Lisboa. O intervalo vai
+        de from a to, ambos incluídos, até 731 dias. A série traz todos os
+        períodos do intervalo, também os que não têm vendas; nas semanas
+        (que começam à segunda) e nos meses cortados pelo intervalo só contam
+        os dias pedidos. Os produtos vêm ordenados pelo valor vendido, porque
+        quantidades em unidades diferentes não se comparam.
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Primeiro dia (Lisboa, AAAA-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Último dia (Lisboa, AAAA-MM-DD), incluído.
+          schema:
+            type: string
+            format: date
+        - name: groupBy
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ReportGroupBy"
+      responses:
+        "200":
+          description: O relatório (a zeros se não houver vendas)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /jobs/stock-alerts:
+    post:
+      tags: [inventory]
+      operationId: runStockAlerts
+      summary: Envia o alerta diário de stock (chamado pelo agendamento)
+      description: |
+        Sem sessão de utilizador: só aceita o token próprio dos jobs, no
+        cabeçalho X-Job-Token (ADR-0015). A partir das 07:00 de Lisboa, envia
+        aos gestores o stock baixo, os lotes a expirar e os fora de validade,
+        no máximo uma vez por dia: é seguro repetir o pedido. Sem nada a
+        avisar, não envia nem marca o dia. Se o envio falhar, responde 502 e o
+        pedido seguinte volta a tentar.
+      security:
+        - jobToken: []
+      responses:
+        "200":
+          description: O que se fez
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockAlertsRun"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "502":
+          $ref: "#/components/responses/Problem"
+# Tudo é negado por omissão (docs/security/authz-matrix.md). Os papéis com
+# acesso a cada operação vão na lista do bearerAuth (OpenAPI 3.1 permite
+# papéis em esquemas que não são OAuth). Uma lista vazia não deixa ninguém
+# entrar; uma operação pública declara `security: []`.
 security:
   - bearerAuth: []
 components:
@@ -46,9 +934,80 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    # Só para os jobs agendados (ADR-0015): um segredo partilhado com o
+    # GitHub Actions, comparado em tempo constante. Não dá acesso a mais nada,
+    # e uma sessão de utilizador não o substitui. Cada operação que o usa tem
+    # de estar na lista jobOperations de um teste.
+    jobToken:
+      type: apiKey
+      in: header
+      name: X-Job-Token
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Csrf:
+      name: X-CSRF
+      in: header
+      required: true
+      description: Proteção contra CSRF. Um site de outra origem não consegue enviar este cabeçalho sem um preflight CORS, que a API nunca aceita.
+      schema:
+        type: string
+        enum: ["1"]
+    RefreshCookie:
+      name: refresh_token
+      in: cookie
+      required: false
+      schema:
+        type: string
+        maxLength: 128
+  headers:
+    SetRefreshCookie:
+      description: "refresh_token=…; Path=/api/v1/auth; Max-Age=604800; HttpOnly; Secure; SameSite=Strict"
+      required: true
+      schema:
+        type: string
+    ClearRefreshCookie:
+      description: "refresh_token=; Path=/api/v1/auth; Max-Age=0; HttpOnly; Secure; SameSite=Strict"
+      required: true
+      schema:
+        type: string
   responses:
+    ProductWithETag:
+      description: Produto, com a versão no ETag
+      headers:
+        ETag:
+          required: true
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Product"
     Problem:
       description: Erro no formato RFC 9457 (problem+json)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    SessionStarted:
+      description: Sessão iniciada ou renovada
+      headers:
+        Set-Cookie:
+          $ref: "#/components/headers/SetRefreshCookie"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Session"
+    SessionEnded:
+      description: Sem sessão válida. O cookie é apagado.
+      headers:
+        Set-Cookie:
+          $ref: "#/components/headers/ClearRefreshCookie"
       content:
         application/problem+json:
           schema:
@@ -56,11 +1015,631 @@ components:
   schemas:
     Health:
       type: object
-      required: [status]
+      required: [status, version]
       properties:
         status:
           type: string
           enum: [ok]
+        version:
+          type: string
+          description: Commit da versão em execução ("dev" em desenvolvimento). O deploy usa-o para saber quando a versão nova já está no ar.
+          example: 3c81f75
+    Role:
+      type: string
+      enum: [funcionario, gestor]
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    User:
+      type: object
+      required: [id, email, name, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    ManagedUser:
+      type: object
+      required: [id, email, name, role, active, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NewUser:
+      type: object
+      additionalProperties: false
+      required: [email, name, role, password]
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: "#/components/schemas/Role"
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+    UserUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: "#/components/schemas/Role"
+        active:
+          type: boolean
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          description: Palavra-passe nova, definida pelo gestor (por exemplo, se o utilizador a esqueceu).
+    Unit:
+      type: string
+      enum: [kg, l, un, molho, duzia]
+      description: kg e l aceitam casas decimais; un, molho e duzia só inteiros.
+    VatRate:
+      type: integer
+      enum: [6, 13, 23]
+    Category:
+      type: object
+      required: [id, name, productCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        productCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CategoryInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+    ProductInput:
+      type: object
+      additionalProperties: false
+      required: [categoryId, name, unit, priceCents, vatRate, seasonMonths, lowStockMilli, isPublic, active]
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        unit:
+          $ref: "#/components/schemas/Unit"
+        priceCents:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Preço por unidade, com IVA, em cêntimos (ADR-0009).
+        vatRate:
+          $ref: "#/components/schemas/VatRate"
+        seasonMonths:
+          type: array
+          uniqueItems: true
+          maxItems: 12
+          items:
+            type: integer
+            minimum: 1
+            maximum: 12
+          description: Meses da época (1 = janeiro). Vazio quer dizer todo o ano.
+        lowStockMilli:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 999999999999
+          description: Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.
+        isPublic:
+          type: boolean
+        active:
+          type: boolean
+    Product:
+      allOf:
+        - $ref: "#/components/schemas/ProductInput"
+        - type: object
+          required: [id, categoryName, version, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            categoryName:
+              type: string
+            image:
+              $ref: "#/components/schemas/ProductImage"
+            version:
+              type: string
+              description: Versão para o If-Match (igual ao ETag, sem aspas).
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    ProductImage:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: string
+          description: Hash da imagem; vai no parâmetro v do URL público.
+    Availability:
+      type: string
+      enum: [disponivel, pouco, esgotado]
+      description: Estado do stock sem expor a quantidade. esgotado sem stock dentro da validade (os lotes fora de validade não contam); pouco abaixo do limiar de stock baixo do produto.
+    CatalogItem:
+      type: object
+      description: Produto como o público o vê. Nunca tem quantidades exatas nem campos internos.
+      required: [id, name, categoryName, unit, priceCents, seasonMonths, availability]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        categoryName:
+          type: string
+        unit:
+          $ref: "#/components/schemas/Unit"
+        priceCents:
+          type: integer
+          description: Preço por unidade, com IVA, em cêntimos (ADR-0009).
+        seasonMonths:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 12
+          description: Meses da época (1 = janeiro). Vazio quer dizer todo o ano.
+        image:
+          $ref: "#/components/schemas/ProductImage"
+        availability:
+          $ref: "#/components/schemas/Availability"
+    Payment:
+      type: string
+      enum: [numerario, mbway]
+    SaleInput:
+      type: object
+      additionalProperties: false
+      required: [payment, items]
+      properties:
+        payment:
+          $ref: "#/components/schemas/Payment"
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/SaleItemInput"
+    SaleItemInput:
+      type: object
+      additionalProperties: false
+      required: [productId, quantityMilli]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantityMilli:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000000
+          description: Quantidade em milésimos da unidade do produto (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.
+    Sale:
+      type: object
+      required: [id, number, payment, status, totalCents, vatCents, createdAt, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          description: Número interno do registo (V-000042). Não é um número de fatura.
+        payment:
+          $ref: "#/components/schemas/Payment"
+        status:
+          type: string
+          enum: [concluida, anulada]
+        totalCents:
+          type: integer
+          format: int64
+        vatCents:
+          type: integer
+          format: int64
+          description: IVA contido no total (soma do IVA de cada linha).
+        createdAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleItem"
+    VoidSaleInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Porquê (por exemplo "cliente desistiu", "engano no peso"). Obrigatório; os espaços nas pontas não contam.
+    ReportGroupBy:
+      type: string
+      enum: [day, week, month]
+    SalesReport:
+      type: object
+      required: [from, to, groupBy, totals, periods, payments, topProducts]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        groupBy:
+          $ref: "#/components/schemas/ReportGroupBy"
+        totals:
+          $ref: "#/components/schemas/ReportTotals"
+        periods:
+          type: array
+          description: Todos os períodos do intervalo, do mais antigo para o mais recente.
+          items:
+            $ref: "#/components/schemas/ReportPeriod"
+        payments:
+          type: array
+          description: Um por método de pagamento, também os que não têm vendas.
+          items:
+            $ref: "#/components/schemas/ReportPayment"
+        topProducts:
+          type: array
+          maxItems: 10
+          description: Os produtos que mais venderam em valor, do maior para o menor.
+          items:
+            $ref: "#/components/schemas/ReportProduct"
+    ReportTotals:
+      type: object
+      required: [saleCount, totalCents, vatCents]
+      properties:
+        saleCount:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+        vatCents:
+          type: integer
+          format: int64
+          description: IVA contido no total.
+    ReportPeriod:
+      type: object
+      required: [start, saleCount, totalCents, vatCents]
+      properties:
+        start:
+          type: string
+          format: date
+          description: O dia, a segunda-feira da semana ou o dia 1 do mês (pode ser anterior a from).
+        saleCount:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+        vatCents:
+          type: integer
+          format: int64
+    ReportPayment:
+      type: object
+      required: [payment, saleCount, totalCents]
+      properties:
+        payment:
+          $ref: "#/components/schemas/Payment"
+        saleCount:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+    ReportProduct:
+      type: object
+      required: [productId, productName, unit, quantityMilli, totalCents]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          description: O nome na venda mais recente do intervalo.
+        unit:
+          $ref: "#/components/schemas/Unit"
+        quantityMilli:
+          type: integer
+          format: int64
+          description: Quantidade vendida, em milésimos da unidade.
+        totalCents:
+          type: integer
+          format: int64
+    SaleItem:
+      type: object
+      required: [productId, productName, unit, quantityMilli, unitPriceCents, vatRate, lineTotalCents, vatCents]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          description: Nome do produto no momento da venda.
+        unit:
+          $ref: "#/components/schemas/Unit"
+        quantityMilli:
+          type: integer
+          format: int64
+        unitPriceCents:
+          type: integer
+          format: int64
+          description: Preço por unidade no momento da venda, com IVA.
+        vatRate:
+          $ref: "#/components/schemas/VatRate"
+        lineTotalCents:
+          type: integer
+          format: int64
+        vatCents:
+          type: integer
+          format: int64
+    StockLotInput:
+      type: object
+      additionalProperties: false
+      required: [productId, quantityMilli, harvestedOn, expiresOn]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantityMilli:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000000
+          description: Quantidade recebida em milésimos da unidade do produto (12500 = 12,5 kg), até 100 000. Para un, molho e duzia, múltiplo de 1000.
+        harvestedOn:
+          type: string
+          format: date
+          description: Dia da colheita (não pode ser no futuro, na hora de Lisboa).
+        expiresOn:
+          type: string
+          format: date
+          description: Último dia em que o lote se pode vender. Nunca antes da colheita nem de hoje.
+    StockLot:
+      type: object
+      required: [id, productId, unit, quantityReceivedMilli, quantityLeftMilli, harvestedOn, expiresOn, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        unit:
+          $ref: "#/components/schemas/Unit"
+        quantityReceivedMilli:
+          type: integer
+          format: int64
+          description: Quantidade que entrou, em milésimos da unidade.
+        quantityLeftMilli:
+          type: integer
+          format: int64
+          description: Quantidade que ainda resta no lote, em milésimos da unidade.
+        harvestedOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+    LotStatus:
+      type: string
+      enum: [valido, expira_em_breve, fora_de_validade]
+      description: |
+        expira_em_breve: a validade é de hoje até daqui a 3 dias.
+        fora_de_validade: a validade já passou.
+    StockOverviewLot:
+      allOf:
+        - $ref: "#/components/schemas/StockLot"
+        - type: object
+          required: [status]
+          properties:
+            status:
+              $ref: "#/components/schemas/LotStatus"
+    StockProduct:
+      type: object
+      required: [productId, name, unit, active, sellableMilli, lowStockMilli, low, lots]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unit:
+          $ref: "#/components/schemas/Unit"
+        active:
+          type: boolean
+        sellableMilli:
+          type: integer
+          format: int64
+          description: Soma do que resta nos lotes dentro da validade, em milésimos da unidade.
+        lowStockMilli:
+          type: integer
+          format: int64
+          description: Limiar de stock baixo do produto, em milésimos da unidade.
+        low:
+          type: boolean
+          description: Produto ativo com o stock vendável abaixo do limiar (um limiar 0 nunca dá stock baixo).
+        lots:
+          type: array
+          description: Os lotes com stock, por ordem FEFO.
+          items:
+            $ref: "#/components/schemas/StockOverviewLot"
+    StockOverview:
+      type: object
+      required: [today, expiringUntil, products]
+      properties:
+        today:
+          type: string
+          format: date
+          description: O dia em Lisboa com que o stock foi calculado.
+        expiringUntil:
+          type: string
+          format: date
+          description: Último dia considerado "a expirar" (today + 3).
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockProduct"
+    StockAlertsRun:
+      type: object
+      required: [status, day, lowStockCount, expiringCount, expiredCount]
+      properties:
+        status:
+          type: string
+          enum: [enviado, ja_enviado, antes_da_hora, sem_alertas]
+        day:
+          type: string
+          format: date
+          description: O dia em Lisboa a que se refere o pedido.
+        delivery:
+          type: string
+          enum: [email, log]
+          description: Só quando enviado. log quer dizer que a API não tem chave do Resend e escreveu o e-mail no log.
+        lowStockCount:
+          type: integer
+          description: Produtos com stock baixo (0 antes das 07:00).
+        expiringCount:
+          type: integer
+          description: Lotes que expiram de hoje até daqui a 3 dias.
+        expiredCount:
+          type: integer
+          description: Lotes fora de validade ainda com stock.
+    StockAdjustmentType:
+      type: string
+      enum: [ajuste, quebra]
+      description: ajuste corrige para mais ou para menos; quebra é stock que se estragou ou perdeu (sai do lote).
+    StockAdjustmentInput:
+      type: object
+      additionalProperties: false
+      required: [lotId, type, quantityMilli, reason]
+      properties:
+        lotId:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/StockAdjustmentType"
+        quantityMilli:
+          type: integer
+          format: int64
+          minimum: -100000000
+          maximum: 100000000
+          description: Quantidade com sinal, em milésimos da unidade do lote (-1500 = sai 1,5 kg). Nunca 0; numa quebra, negativa. Para un, molho e duzia, múltiplo de 1000.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Porquê (por exemplo "caixa caiu", "contagem de inventário"). Obrigatório; os espaços nas pontas não contam.
+    StockMovement:
+      type: object
+      required: [id, lotId, type, quantityMilli, reason, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        lotId:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/StockAdjustmentType"
+        quantityMilli:
+          type: integer
+          format: int64
+          description: Quantidade com sinal, em milésimos da unidade do lote.
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    StockAdjustment:
+      type: object
+      required: [movement, lot]
+      properties:
+        movement:
+          $ref: "#/components/schemas/StockMovement"
+        lot:
+          $ref: "#/components/schemas/StockLot"
+    Session:
+      type: object
+      required: [accessToken, tokenType, expiresIn, user]
+      properties:
+        accessToken:
+          type: string
+          description: JWT Ed25519. Fica só em memória no browser.
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: Segundos até o access token expirar.
+          example: 900
+        user:
+          $ref: "#/components/schemas/User"
     Problem:
       type: object
       required: [type, title, status]

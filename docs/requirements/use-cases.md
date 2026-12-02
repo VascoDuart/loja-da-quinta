@@ -7,7 +7,7 @@ O MVP cobre a gestão interna da loja e um **catálogo público**. Contas de cli
 | Dentro do MVP | Fora do MVP |
 |---|---|
 | Backoffice com papéis **Gestor** e **Funcionário** | Contas de cliente e encomendas para levantamento (v2) |
-| Produtos e categorias: preço por kg, litro, unidade, molho ou dúzia, IVA e época | Fotografias de produtos (v2) |
+| Produtos e categorias: preço por kg, litro, unidade, molho ou dúzia, IVA, época e imagem ([ADR-0014](../adr/0014-imagens-dos-produtos-no-postgresql.md)) | Várias imagens por produto, galeria |
 | Stock por lotes (colheita e validade) com saída FEFO | Pagamentos online (v3) |
 | Vendas ao balcão em tablet, com anulação pelo gestor | Faturação certificada pela AT (ver [ADR-0011](../adr/0011-venda-nao-e-documento-fiscal.md)) |
 | Relatórios e alertas diários de stock baixo e validade | Várias lojas, app nativa, integração com balanças |
@@ -109,3 +109,54 @@ flowchart LR
 - O preço vem sempre do servidor; preços enviados pelo cliente são ignorados.
 - Os valores são calculados em cêntimos inteiros, com arredondamento por linha.
 - O registo de venda **não é um documento fiscal** ([ADR-0011](../adr/0011-venda-nao-e-documento-fiscal.md)).
+
+## UC-07 · Anular venda
+
+**Ator:** Gestor
+**Pré-condições:** o gestor tem sessão iniciada; a venda existe e está `concluida`.
+**Pós-condições:** a venda fica `anulada`, o stock de cada linha volta ao lote de onde saiu (um movimento `anulacao` por lote, com o motivo e quem anulou) e a venda continua no registo.
+
+### Fluxo principal
+
+1. O gestor abre o ecrã de vendas, que mostra as vendas de hoje; pode escolher outro dia.
+2. Escolhe a venda e toca em "Anular venda".
+3. Escreve o motivo e confirma.
+4. Numa única transação, o servidor bloqueia a venda, devolve o stock aos mesmos lotes e marca a venda como anulada.
+5. O sistema confirma a anulação e mostra a venda como anulada.
+
+### Fluxos alternativos
+
+- **3a. Sem motivo:** nada é enviado; o sistema pede o motivo.
+- **4a. A venda já foi anulada** (por exemplo, por outro gestor ao mesmo tempo): o servidor responde `409`, não mexe no stock e o ecrã volta a ler a lista.
+
+### Regras de negócio
+
+- Só o gestor anula vendas; o funcionário não vê o ecrã de vendas.
+- Uma venda só se anula uma vez, e não há forma de a "desanular".
+- O stock volta aos mesmos lotes, mesmo que já tenham passado a validade ([ADR-0010](../adr/0010-stock-por-lotes-fefo.md)); um lote fora de validade não volta a ser vendável.
+- Uma venda anulada não conta para os relatórios.
+
+## UC-08 · Consultar relatórios de vendas
+
+**Ator:** Gestor
+**Pré-condições:** o gestor tem sessão iniciada.
+**Pós-condições:** nenhuma; o relatório só lê.
+
+### Fluxo principal
+
+1. O gestor abre os relatórios, que mostram os últimos 30 dias, dia a dia.
+2. Pode agrupar por semana (as últimas 12) ou por mês (os últimos 12) e escolher o primeiro e o último dia.
+3. O sistema mostra o total vendido, o número de vendas e o IVA incluído, o gráfico por período (com os mesmos valores em tabela), os totais por método de pagamento e os 10 produtos que mais venderam.
+4. Se quiser, exporta os períodos ou os produtos em CSV (RF-14).
+
+### Fluxos alternativos
+
+- **2a. Primeiro dia depois do último:** o ecrã avisa e não pede o relatório.
+- **2b. Intervalo com mais de 2 anos:** o servidor recusa (`422`) e o ecrã mostra a mensagem.
+- **3a. Sem vendas no intervalo:** os totais ficam a zero e o ecrã diz que não há vendas.
+
+### Regras de negócio
+
+- Contam só as vendas concluídas; as anuladas ficam de fora.
+- Os dias, as semanas (de segunda a domingo) e os meses são os de Lisboa. Nas semanas e nos meses cortados pelo intervalo só contam os dias escolhidos.
+- Os produtos ordenam-se pelo valor vendido, porque quantidades em quilos, unidades ou molhos não se comparam.

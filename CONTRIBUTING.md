@@ -57,6 +57,28 @@ Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `chore`, `perf`, `build`
 3. O título do PR é a mensagem final do squash, em Conventional Commits.
 4. Preenche o template, incluindo a parte de segurança.
 
+## Checks automáticos
+
+Correm em cada PR para a `dev` ou a `main`. A proteção dos branches exige dois checks agregadores: se um job falhar, o agregador falha e o merge fica bloqueado.
+
+| Check obrigatório | Workflow | Inclui |
+|---|---|---|
+| `ci-ok` | `ci.yml` | `api-lint`, `api-generated`, `api-test` (unitários e integração, com `-race`), `api-build` (docker compose e smoke test), `web` (lint, tipos, testes, build, `npm audit`), `pr-origin` |
+| `security-ok` | `security.yml` | `gitleaks`, `govulncheck`, `codeql`, `trivy` |
+
+- Os jobs da API só correm quando `api/`, `openapi/` ou o compose mudam; o `web` só quando `web/` ou `openapi/` mudam. Um job saltado conta como sucesso.
+- O `pr-origin` só corre em PRs para a `main` e recusa tudo o que não venha da `dev` ou de `hotfix/*`.
+- O `security.yml` corre também todas as segundas-feiras, para apanhar vulnerabilidades novas em código que não mudou.
+- O Dependabot propõe atualizações (Actions, Go, npm e imagens Docker) para a `dev`, só com versões publicadas há pelo menos 14 dias. A configuração é lida da `main`: uma alteração ao `dependabot.yml` só conta depois de lá chegar.
+
+Para correr o mesmo localmente: `make api-lint`, `make api-test`, `make api-test-integration`, `make web-lint` e `make web-test`.
+
+## Deploy de staging
+
+Cada merge na `dev` corre o `deploy-staging.yml`: migrações na Neon, deploy da API na Render, espera até a API e o frontend estarem no commit do merge, e os testes E2E contra <https://loja-da-quinta-staging.vercel.app>. Se o E2E falhar, as capturas de ecrã ficam nos artefactos do run durante 7 dias. Traces e relatórios HTML não sobem: o repositório é público e teriam as palavras-passe das contas de teste.
+
+Um `deploy-staging` vermelho bloqueia a release: a `dev` só vai para a `main` com o E2E de staging verde no mesmo commit. Para repetir um deploy sem novo commit: *Actions → deploy-staging → Run workflow*.
+
 ## Definição de pronto
 
 ### Para entrar na `dev`
