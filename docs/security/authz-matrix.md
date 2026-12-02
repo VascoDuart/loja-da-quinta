@@ -45,6 +45,8 @@ Regras de `/users` além do papel: não há `DELETE` (um utilizador fica no hist
 
 `GET /stock` (a consulta por produto e por lote) é para o funcionário e o gestor, e o serviço `inventory` volta a verificar o papel. Mostra quantidades e o limiar de stock baixo, que nunca saem no catálogo público.
 
+`GET /reports/sales` (relatórios de vendas) é só para o gestor, e o serviço `sales` volta a verificar o papel. Só lê.
+
 `GET /public/catalog` é público e igual para toda a gente: só devolve produtos ativos e visíveis no catálogo (`isPublic`), com os campos do DTO `CatalogItem` (nome, categoria, unidade, preço por unidade, época, imagem e disponibilidade). Nunca devolve quantidades, IVA, limiar de stock, estado "ativo" nem datas, mesmo a um gestor autenticado: o backoffice usa `GET /products`. A disponibilidade vem do stock real (só os lotes dentro da validade): sem stock, o produto aparece esgotado. A resposta tem `Cache-Control: public, max-age=60`.
 
 Todos os caminhos têm o prefixo `/api/v1`.

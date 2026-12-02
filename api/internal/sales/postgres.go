@@ -204,3 +204,36 @@ func toLine(it sqlcgen.ListSaleItemsRow) Line {
 		UnitPriceCents: it.UnitPriceCents, VatRate: int(it.VatRate), LineTotalCents: it.LineTotalCents, VatCents: it.VatCents,
 	}
 }
+
+// ReportData reads in one read-only transaction at repeatable read, so the
+// totals and the ranking see the same sales even with sales being recorded.
+func (s *PostgresStore) ReportData(ctx context.Context, from, to time.Time, topProducts int) (ReportData, error) {
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return ReportData{}, fmt.Errorf("begin the transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }() // nothing to commit: it only reads
+	q := sqlcgen.New(tx)
+	days, err := q.ReportSalesByDay(ctx, sqlcgen.ReportSalesByDayParams{FromTime: from, ToTime: to})
+	if err != nil {
+		return ReportData{}, fmt.Errorf("add up the sales by day: %w", err)
+	}
+	top, err := q.ReportTopProducts(ctx, sqlcgen.ReportTopProductsParams{
+		FromTime: from, ToTime: to, MaxProducts: int32(topProducts), //nolint:gosec // MaxTopProducts
+	})
+	if err != nil {
+		return ReportData{}, fmt.Errorf("rank the products: %w", err)
+	}
+	data := ReportData{Days: make([]DaySales, len(days)), TopProducts: make([]ProductSales, len(top))}
+	for i, d := range days {
+		data.Days[i] = DaySales{
+			Day: d.Day, Payment: Payment(d.Payment), SaleCount: d.SaleCount, TotalCents: d.TotalCents, VatCents: d.VatCents,
+		}
+	}
+	for i, p := range top {
+		data.TopProducts[i] = ProductSales{
+			ProductID: p.ProductID, ProductName: p.ProductName, Unit: p.Unit, QuantityMilli: p.QuantityMilli, TotalCents: p.TotalCents,
+		}
+	}
+	return data, nil
+}

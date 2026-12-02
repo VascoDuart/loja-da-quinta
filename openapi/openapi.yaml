@@ -19,6 +19,8 @@ tags:
     description: Stock por lotes, com colheita e validade (UC-04, ADR-0010)
   - name: sales
     description: Registo de vendas ao balcão (UC-06, ADR-0011). Não é um documento fiscal.
+  - name: reports
+    description: Relatórios de vendas para o gestor (UC-08)
 paths:
   /healthz:
     get:
@@ -844,6 +846,57 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /reports/sales:
+    get:
+      tags: [reports]
+      operationId: getSalesReport
+      summary: Relatório de vendas de um intervalo
+      description: |
+        Totais, vendas por dia, semana ou mês, totais por método de pagamento e
+        os produtos que mais venderam (RF-13). Contam só as vendas concluídas
+        (as anuladas ficam de fora) e os dias são os de Lisboa. O intervalo vai
+        de from a to, ambos incluídos, até 731 dias. A série traz todos os
+        períodos do intervalo, também os que não têm vendas; nas semanas
+        (que começam à segunda) e nos meses cortados pelo intervalo só contam
+        os dias pedidos. Os produtos vêm ordenados pelo valor vendido, porque
+        quantidades em unidades diferentes não se comparam.
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Primeiro dia (Lisboa, AAAA-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Último dia (Lisboa, AAAA-MM-DD), incluído.
+          schema:
+            type: string
+            format: date
+        - name: groupBy
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ReportGroupBy"
+      responses:
+        "200":
+          description: O relatório (a zeros se não houver vendas)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesReport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /jobs/stock-alerts:
     post:
       tags: [inventory]
@@ -1261,6 +1314,101 @@ components:
           minLength: 1
           maxLength: 500
           description: Porquê (por exemplo "cliente desistiu", "engano no peso"). Obrigatório; os espaços nas pontas não contam.
+    ReportGroupBy:
+      type: string
+      enum: [day, week, month]
+    SalesReport:
+      type: object
+      required: [from, to, groupBy, totals, periods, payments, topProducts]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        groupBy:
+          $ref: "#/components/schemas/ReportGroupBy"
+        totals:
+          $ref: "#/components/schemas/ReportTotals"
+        periods:
+          type: array
+          description: Todos os períodos do intervalo, do mais antigo para o mais recente.
+          items:
+            $ref: "#/components/schemas/ReportPeriod"
+        payments:
+          type: array
+          description: Um por método de pagamento, também os que não têm vendas.
+          items:
+            $ref: "#/components/schemas/ReportPayment"
+        topProducts:
+          type: array
+          maxItems: 10
+          description: Os produtos que mais venderam em valor, do maior para o menor.
+          items:
+            $ref: "#/components/schemas/ReportProduct"
+    ReportTotals:
+      type: object
+      required: [saleCount, totalCents, vatCents]
+      properties:
+        saleCount:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+        vatCents:
+          type: integer
+          format: int64
+          description: IVA contido no total.
+    ReportPeriod:
+      type: object
+      required: [start, saleCount, totalCents, vatCents]
+      properties:
+        start:
+          type: string
+          format: date
+          description: O dia, a segunda-feira da semana ou o dia 1 do mês (pode ser anterior a from).
+        saleCount:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+        vatCents:
+          type: integer
+          format: int64
+    ReportPayment:
+      type: object
+      required: [payment, saleCount, totalCents]
+      properties:
+        payment:
+          $ref: "#/components/schemas/Payment"
+        saleCount:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+    ReportProduct:
+      type: object
+      required: [productId, productName, unit, quantityMilli, totalCents]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          description: O nome na venda mais recente do intervalo.
+        unit:
+          $ref: "#/components/schemas/Unit"
+        quantityMilli:
+          type: integer
+          format: int64
+          description: Quantidade vendida, em milésimos da unidade.
+        totalCents:
+          type: integer
+          format: int64
     SaleItem:
       type: object
       required: [productId, productName, unit, quantityMilli, unitPriceCents, vatRate, lineTotalCents, vatCents]

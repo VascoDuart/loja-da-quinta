@@ -135,3 +135,28 @@ flowchart LR
 - Uma venda só se anula uma vez, e não há forma de a "desanular".
 - O stock volta aos mesmos lotes, mesmo que já tenham passado a validade ([ADR-0010](../adr/0010-stock-por-lotes-fefo.md)); um lote fora de validade não volta a ser vendável.
 - Uma venda anulada não conta para os relatórios.
+
+## UC-08 · Consultar relatórios de vendas
+
+**Ator:** Gestor
+**Pré-condições:** o gestor tem sessão iniciada.
+**Pós-condições:** nenhuma; o relatório só lê.
+
+### Fluxo principal
+
+1. O gestor abre os relatórios, que mostram os últimos 30 dias, dia a dia.
+2. Pode agrupar por semana (as últimas 12) ou por mês (os últimos 12) e escolher o primeiro e o último dia.
+3. O sistema mostra o total vendido, o número de vendas e o IVA incluído, o gráfico por período (com os mesmos valores em tabela), os totais por método de pagamento e os 10 produtos que mais venderam.
+4. Se quiser, exporta os períodos ou os produtos em CSV (RF-14).
+
+### Fluxos alternativos
+
+- **2a. Primeiro dia depois do último:** o ecrã avisa e não pede o relatório.
+- **2b. Intervalo com mais de 2 anos:** o servidor recusa (`422`) e o ecrã mostra a mensagem.
+- **3a. Sem vendas no intervalo:** os totais ficam a zero e o ecrã diz que não há vendas.
+
+### Regras de negócio
+
+- Contam só as vendas concluídas; as anuladas ficam de fora.
+- Os dias, as semanas (de segunda a domingo) e os meses são os de Lisboa. Nas semanas e nos meses cortados pelo intervalo só contam os dias escolhidos.
+- Os produtos ordenam-se pelo valor vendido, porque quantidades em quilos, unidades ou molhos não se comparam.

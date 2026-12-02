@@ -6,24 +6,28 @@ import (
 	"net/http"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/problems"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/quantity"
 )
 
-// Endpoints implements the operations of the sales tag of the OpenAPI.
+// Endpoints implements the operations of the sales and reports tags of the
+// OpenAPI: reports are read from the sales, which only this module reads.
 type Endpoints struct{ svc *Service }
 
 // NewEndpoints creates the handlers.
 func NewEndpoints(svc *Service) *Endpoints { return &Endpoints{svc: svc} }
 
 const (
-	msgForbidden     = "Não tens permissão para registar vendas."
-	msgForbiddenList = "Só o gestor pode consultar as vendas."
-	msgForbiddenVoid = "Só o gestor pode anular vendas."
-	msgSaleNotFound  = "Esta venda não existe. Recarrega a lista de vendas."
-	msgKeyReused     = "Este pedido de venda já foi usado para outro carrinho. Recarrega a página e volta a confirmar."
+	msgForbidden       = "Não tens permissão para registar vendas."
+	msgForbiddenList   = "Só o gestor pode consultar as vendas."
+	msgForbiddenVoid   = "Só o gestor pode anular vendas."
+	msgForbiddenReport = "Só o gestor pode consultar os relatórios."
+	msgSaleNotFound    = "Esta venda não existe. Recarrega a lista de vendas."
+	msgKeyReused       = "Este pedido de venda já foi usado para outro carrinho. Recarrega a página e volta a confirmar."
 )
 
 func (h *Endpoints) CreateSale(ctx context.Context, req gen.CreateSaleRequestObject) (gen.CreateSaleResponseObject, error) {
@@ -93,6 +97,48 @@ func (h *Endpoints) VoidSale(ctx context.Context, req gen.VoidSaleRequestObject)
 		return nil, err
 	}
 	return gen.VoidSale200JSONResponse(toSale(sale)), nil
+}
+
+func (h *Endpoints) GetSalesReport(ctx context.Context, req gen.GetSalesReportRequestObject) (gen.GetSalesReportResponseObject, error) {
+	r, err := h.svc.Report(ctx, actor(ctx), ReportQuery{
+		From: req.Params.From.Time, To: req.Params.To.Time, GroupBy: GroupBy(req.Params.GroupBy),
+	})
+	var ve *ValidationError
+	switch {
+	case errors.Is(err, identity.ErrForbidden):
+		return gen.GetSalesReport403ApplicationProblemPlusJSONResponse(problems.New(ctx, http.StatusForbidden, msgForbiddenReport)), nil
+	case errors.As(err, &ve):
+		return gen.GetSalesReport422ApplicationProblemPlusJSONResponse(problems.New(ctx, http.StatusUnprocessableEntity, ve.Message)), nil
+	case err != nil:
+		return nil, err
+	}
+	return gen.GetSalesReport200JSONResponse(toReport(r)), nil
+}
+
+func toReport(r Report) gen.SalesReport {
+	out := gen.SalesReport{
+		From: openapi_types.Date{Time: r.Query.From}, To: openapi_types.Date{Time: r.Query.To},
+		GroupBy:     gen.ReportGroupBy(r.Query.GroupBy),
+		Totals:      gen.ReportTotals{SaleCount: r.Totals.SaleCount, TotalCents: r.Totals.TotalCents, VatCents: r.Totals.VatCents},
+		Periods:     make([]gen.ReportPeriod, len(r.Periods)),
+		Payments:    make([]gen.ReportPayment, len(r.Payments)),
+		TopProducts: make([]gen.ReportProduct, len(r.TopProducts)),
+	}
+	for i, p := range r.Periods {
+		out.Periods[i] = gen.ReportPeriod{
+			Start: openapi_types.Date{Time: p.Start}, SaleCount: p.SaleCount, TotalCents: p.TotalCents, VatCents: p.VatCents,
+		}
+	}
+	for i, p := range r.Payments {
+		out.Payments[i] = gen.ReportPayment{Payment: gen.Payment(p.Payment), SaleCount: p.SaleCount, TotalCents: p.TotalCents}
+	}
+	for i, p := range r.TopProducts {
+		out.TopProducts[i] = gen.ReportProduct{
+			ProductId: p.ProductID, ProductName: p.ProductName, Unit: gen.Unit(p.Unit),
+			QuantityMilli: p.QuantityMilli, TotalCents: p.TotalCents,
+		}
+	}
+	return out
 }
 
 // shortageMessage names the product and how much can still be sold (UC-06

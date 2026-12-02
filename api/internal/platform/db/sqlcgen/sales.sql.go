@@ -337,6 +337,116 @@ func (q *Queries) LockSale(ctx context.Context, id uuid.UUID) (LockSaleRow, erro
 	return i, err
 }
 
+const reportSalesByDay = `-- name: ReportSalesByDay :many
+SELECT (created_at AT TIME ZONE 'Europe/Lisbon')::date AS day,
+       payment,
+       count(*) AS sale_count,
+       sum(total_cents)::bigint AS total_cents,
+       sum(vat_cents)::bigint AS vat_cents
+FROM sales
+WHERE status = 'concluida' AND created_at >= $1 AND created_at < $2
+GROUP BY 1, 2
+ORDER BY 1, 2
+`
+
+type ReportSalesByDayParams struct {
+	FromTime time.Time
+	ToTime   time.Time
+}
+
+type ReportSalesByDayRow struct {
+	Day        time.Time
+	Payment    string
+	SaleCount  int64
+	TotalCents int64
+	VatCents   int64
+}
+
+// Completed sales in [from, to), added up by day in Lisbon and payment method
+// (#17). Voided sales do not count. The totals of a sale are the sum of its
+// lines, already rounded line by line.
+func (q *Queries) ReportSalesByDay(ctx context.Context, arg ReportSalesByDayParams) ([]ReportSalesByDayRow, error) {
+	rows, err := q.db.Query(ctx, reportSalesByDay, arg.FromTime, arg.ToTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReportSalesByDayRow{}
+	for rows.Next() {
+		var i ReportSalesByDayRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Payment,
+			&i.SaleCount,
+			&i.TotalCents,
+			&i.VatCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportTopProducts = `-- name: ReportTopProducts :many
+SELECT i.product_id,
+       ((array_agg(i.product_name ORDER BY s.created_at DESC, s.id))[1])::text AS product_name,
+       i.unit,
+       (sum(i.quantity) * 1000)::bigint AS quantity_milli,
+       sum(i.line_total_cents)::bigint AS total_cents
+FROM sale_items i
+JOIN sales s ON s.id = i.sale_id
+WHERE s.status = 'concluida' AND s.created_at >= $1 AND s.created_at < $2
+GROUP BY i.product_id, i.unit
+ORDER BY total_cents DESC, product_name, i.product_id
+LIMIT $3
+`
+
+type ReportTopProductsParams struct {
+	FromTime    time.Time
+	ToTime      time.Time
+	MaxProducts int32
+}
+
+type ReportTopProductsRow struct {
+	ProductID     uuid.UUID
+	ProductName   string
+	Unit          string
+	QuantityMilli int64
+	TotalCents    int64
+}
+
+// The products that sold the most, by value, in the completed sales of
+// [from, to). The name is the one on the most recent of those lines.
+func (q *Queries) ReportTopProducts(ctx context.Context, arg ReportTopProductsParams) ([]ReportTopProductsRow, error) {
+	rows, err := q.db.Query(ctx, reportTopProducts, arg.FromTime, arg.ToTime, arg.MaxProducts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReportTopProductsRow{}
+	for rows.Next() {
+		var i ReportTopProductsRow
+		if err := rows.Scan(
+			&i.ProductID,
+			&i.ProductName,
+			&i.Unit,
+			&i.QuantityMilli,
+			&i.TotalCents,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setSaleVoided = `-- name: SetSaleVoided :exec
 UPDATE sales SET status = 'anulada' WHERE id = $1
 `

@@ -62,6 +62,13 @@ Todos os pares de texto e fundo cumprem WCAG AA (4,5:1) nos dois modos.
 | `ThemeToggle` | `shared/theme/ThemeToggle.tsx` | Troca e lembra o tema |
 | Ícones | `shared/ui/icons.tsx` | Traço de 1,8 px, decorativos (`aria-hidden`) |
 
+## Gráficos
+
+Nos relatórios (`features/relatorios`), sem bibliotecas: barras em CSS com os tokens.
+
+- Uma série, uma cor (`--color-green`, 3:1 sobre a superfície nos dois modos); o texto usa os tokens de texto.
+- Passar ou tocar numa barra mostra o valor. O gráfico é só visual (`aria-hidden`): os mesmos números estão numa tabela ou numa lista para o teclado e os leitores de ecrã.
+
 ## Layouts
 
 - **Backoffice:** barra lateral verde com letras brancas; item ativo em branco com texto verde; no fundo, o nome e o papel de quem tem sessão, o botão de tema e "Terminar sessão". O menu só mostra as páginas do papel. Em ecrãs estreitos, a barra passa para cima.

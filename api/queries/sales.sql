@@ -58,3 +58,32 @@ SELECT sale_id, product_id, product_name, unit, (quantity * 1000)::bigint AS qua
 FROM sale_items
 WHERE sale_id = ANY(sqlc.arg(sale_ids)::uuid[])
 ORDER BY sale_id, product_id;
+
+-- Completed sales in [from, to), added up by day in Lisbon and payment method
+-- (#17). Voided sales do not count. The totals of a sale are the sum of its
+-- lines, already rounded line by line.
+-- name: ReportSalesByDay :many
+SELECT (created_at AT TIME ZONE 'Europe/Lisbon')::date AS day,
+       payment,
+       count(*) AS sale_count,
+       sum(total_cents)::bigint AS total_cents,
+       sum(vat_cents)::bigint AS vat_cents
+FROM sales
+WHERE status = 'concluida' AND created_at >= sqlc.arg(from_time) AND created_at < sqlc.arg(to_time)
+GROUP BY 1, 2
+ORDER BY 1, 2;
+
+-- The products that sold the most, by value, in the completed sales of
+-- [from, to). The name is the one on the most recent of those lines.
+-- name: ReportTopProducts :many
+SELECT i.product_id,
+       ((array_agg(i.product_name ORDER BY s.created_at DESC, s.id))[1])::text AS product_name,
+       i.unit,
+       (sum(i.quantity) * 1000)::bigint AS quantity_milli,
+       sum(i.line_total_cents)::bigint AS total_cents
+FROM sale_items i
+JOIN sales s ON s.id = i.sale_id
+WHERE s.status = 'concluida' AND s.created_at >= sqlc.arg(from_time) AND s.created_at < sqlc.arg(to_time)
+GROUP BY i.product_id, i.unit
+ORDER BY total_cents DESC, product_name, i.product_id
+LIMIT sqlc.arg(max_products);
