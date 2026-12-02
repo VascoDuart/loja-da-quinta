@@ -112,6 +112,13 @@ type Querier interface {
 	// Releases the day when sending failed, so it is tried again.
 	ReleaseAlertDay(ctx context.Context, day time.Time) error
 	RenameCategory(ctx context.Context, arg RenameCategoryParams) (Category, error)
+	// Completed sales in [from, to), added up by day in Lisbon and payment method
+	// (#17). Voided sales do not count. The totals of a sale are the sum of its
+	// lines, already rounded line by line.
+	ReportSalesByDay(ctx context.Context, arg ReportSalesByDayParams) ([]ReportSalesByDayRow, error)
+	// The products that sold the most, by value, in the completed sales of
+	// [from, to). The name is the one on the most recent of those lines.
+	ReportTopProducts(ctx context.Context, arg ReportTopProductsParams) ([]ReportTopProductsRow, error)
 	RevokeRefreshFamily(ctx context.Context, familyID uuid.UUID) (int64, error)
 	RevokeRefreshToken(ctx context.Context, id uuid.UUID) error
 	// Desativar um utilizador, mudar-lhe o papel ou a palavra-passe termina

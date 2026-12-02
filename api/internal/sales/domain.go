@@ -1,5 +1,6 @@
-// Package sales records counter sales (UC-06, RF-07..09). It is the only
-// module that reads or writes sales and sale_items. A sale is an internal
+// Package sales records counter sales (UC-06, RF-07..09), voids them (UC-07)
+// and reports on them (UC-08). It is the only module that reads or writes
+// sales and sale_items. A sale is an internal
 // record, not a tax document (ADR-0011).
 package sales
 

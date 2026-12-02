@@ -1,0 +1,189 @@
+/* Sales reports (UC-08): the range, the totals and one card per chart.
+   Charts are a single series in the system green; text keeps the text tokens. */
+.reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 56rem;
+}
+
+.reports__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.reports__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.reports__range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.reports__muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.reports__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.reports__tile {
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.reports__tile dt {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.reports__tile dd {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.chart {
+  width: 100%;
+}
+
+.chart__readout {
+  margin: 0 0 var(--space-2);
+  min-height: 1.5em;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.chart__plot {
+  display: flex;
+  gap: 2px;
+  height: 12rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.chart__plot--dense {
+  gap: 0;
+}
+
+/* The whole column answers the pointer, not only the bar. */
+.chart__slot {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+}
+
+.chart__slot--active {
+  background: var(--color-folha);
+}
+
+.chart__bar {
+  width: 100%;
+  max-width: 24px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-green);
+}
+
+.chart__axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.reports__details {
+  width: 100%;
+}
+
+.reports__details summary {
+  min-height: var(--touch);
+  align-content: center;
+  color: var(--color-green-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reports__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.reports__table th,
+.reports__table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+  text-align: right;
+}
+
+.reports__table tr > :first-child {
+  text-align: left;
+}
+
+.reports__table tbody th {
+  font-weight: 400;
+}
+
+.reports__ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.reports__name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.reports__value {
+  margin-left: auto;
+}
+
+.reports__track {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+}
+
+.reports__fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-green);
+}

@@ -154,7 +154,8 @@ type fakeRepo struct {
 	// voidReasons holds the reason of each Void call.
 	voidReasons []string
 	// listFrom and listTo are the bounds of the last ListBetween call.
-	listFrom, listTo time.Time
+	listFrom, listTo     time.Time
+	reportFrom, reportTo time.Time
 	// createErr, when set, is returned by Create instead of recording.
 	createErr error
 }
@@ -190,6 +191,11 @@ func (f *fakeRepo) SaleByKey(_ context.Context, userID uuid.UUID, key string) (S
 func (f *fakeRepo) Void(_ context.Context, id, _ uuid.UUID, reason string) (Sale, error) {
 	f.voidReasons = append(f.voidReasons, reason)
 	return Sale{ID: id, Status: StatusVoided}, nil
+}
+
+func (f *fakeRepo) ReportData(_ context.Context, from, to time.Time, _ int) (ReportData, error) {
+	f.reportFrom, f.reportTo = from, to
+	return ReportData{}, nil
 }
 
 func (f *fakeRepo) ListBetween(_ context.Context, from, to time.Time) ([]Sale, error) {

@@ -43,4 +43,8 @@ type Repo interface {
 	// ListBetween returns the sales recorded in [from, to), most recent first,
 	// with their lines.
 	ListBetween(ctx context.Context, from, to time.Time) ([]Sale, error)
+	// ReportData adds up the completed sales recorded in [from, to) by day in
+	// Lisbon and payment method, and ranks the topProducts products that sold
+	// the most by value. Both are read from the same snapshot.
+	ReportData(ctx context.Context, from, to time.Time, topProducts int) (ReportData, error)
 }
