@@ -56,6 +56,17 @@ async function openSale(browser: Browser) {
   return { context, page }
 }
 
+/** No WCAG 2.1 AA problems on the page as it is now, in light and in dark mode. */
+async function axeInBothSchemes(page: Page) {
+  await page.waitForLoadState('networkidle')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(results.violations.map((v) => `${colorScheme} ${v.id}: ${v.help}`)).toEqual([])
+  }
+  await page.emulateMedia({ colorScheme: null })
+}
+
 test('the clerk records a sale of 1 kg and the manager voids it, putting the stock back', async ({
   browser,
   page,
@@ -85,13 +96,18 @@ test('the clerk records a sale of 1 kg and the manager voids it, putting the sto
   await openAdjustments(page, name)
   await expect(validLots(page).first()).not.toHaveAccessibleName(new RegExp(`restam ${before} kg`))
 
-  // The manager voids the sale: the kilo goes back to that same lot.
+  // The manager voids the sale: the kilo goes back to that same lot. The
+  // screen is checked with axe here, in light and dark, because only now is
+  // there surely a completed sale (with its button) and the void form open.
   await page.goto('/app/vendas')
-  await page.getByRole('button', { name: `Anular a venda ${number}` }).click()
+  await expect(page.getByRole('button', { name: `Anular venda ${number}` })).toBeVisible()
+  await axeInBothSchemes(page)
+  await page.getByRole('button', { name: `Anular venda ${number}` }).click()
   await page.getByLabel('Motivo da anulação').fill('E2E: anular a venda de teste')
+  await axeInBothSchemes(page)
   await page.getByRole('button', { name: 'Confirmar anulação' }).click()
   await expect(page.getByRole('status').filter({ hasText: `Venda ${number} anulada` })).toBeVisible()
-  await expect(page.getByRole('button', { name: `Anular a venda ${number}` })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: `Anular venda ${number}` })).toHaveCount(0)
 
   await openAdjustments(page, name)
   await expect(validLots(page).first()).toHaveAccessibleName(new RegExp(`restam ${before} kg`))
@@ -124,16 +140,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sale.getByRole('alert')).toBeVisible()
       await axe()
       await clerk.context.close()
-    })
-
-    test('/app/vendas has no WCAG 2.1 AA problems', async ({ page }) => {
-      await page.emulateMedia({ colorScheme })
-      await login(page, 'gestor', '/app/vendas')
-      // The sales of today: the run above leaves at least its voided sale.
-      await expect(page.getByRole('list', { name: 'Vendas' }).getByRole('listitem').first()).toBeVisible()
-      await page.waitForLoadState('networkidle')
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-      expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     })
   })
 }
