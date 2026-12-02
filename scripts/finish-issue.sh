@@ -3,8 +3,9 @@
 #
 #   1. if the PR branch is behind dev, updates it with dev;
 #   2. waits for the PR's required checks (ci-ok and security-ok);
-#   3. squash-merges into dev with "Closes #N" and deletes the branch
-#      (if dev moved in the meantime, updates the branch and tries again);
+#   3. squash-merges into dev with "Closes #N" (GitHub deletes the branch:
+#      "automatically delete head branches" is on); if dev moved in the
+#      meantime, updates the branch and tries again;
 #   4. waits for that commit's deploy-staging run and summarises the E2E tests;
 #   5. if the deploy passed, closes the issue (linking the run) and moves its
 #      GitHub Projects card to Done.
@@ -13,6 +14,9 @@
 #   scripts/finish-issue.sh --pr 35 --issue 10   # everything
 #   scripts/finish-issue.sh --pr 35              # merge and deploy (no issue)
 #   scripts/finish-issue.sh --issue 10           # only wait for dev's deploy and close
+#
+# It never switches branches nor touches the local checkout, so it also runs
+# from a git worktree while dev is checked out somewhere else.
 #
 # If the deploy fails, it stops before closing the issue and prints the run.
 set -euo pipefail
@@ -100,7 +104,15 @@ if [ -n "$pr" ]; then
     step "PR #$pr: waiting for required checks ($REQUIRED_CHECKS)"
     wait_for_checks
     step "Squash merge: $title (#$pr)"
-    if gh pr merge "$pr" --squash --delete-branch --subject "$title (#$pr)" --body "$body" > /dev/null 2>&1; then
+    # No --delete-branch: it also deletes the local branch and checks out
+    # dev, which fails in a worktree (after merging on GitHub all the same).
+    if gh pr merge "$pr" --squash --subject "$title (#$pr)" --body "$body" > /dev/null 2>&1; then
+      merged=1
+      break
+    fi
+    # gh can fail after the merge went through (a network error on the reply).
+    if [ "$(retry gh pr view "$pr" --json state -q .state)" = "MERGED" ]; then
+      echo "   gh reported an error, but the PR is merged"
       merged=1
       break
     fi
@@ -110,10 +122,15 @@ if [ -n "$pr" ]; then
   [ "$merged" = 1 ] || { echo "Could not merge PR #$pr after 3 attempts." >&2; exit 1; }
 fi
 
-git checkout -q dev
-git pull -q --ff-only
-sha=$(git rev-parse HEAD)
-echo "   dev at ${sha:0:7}: $(git log -1 --format=%s)"
+# The commit to follow: the PR's merge commit, or dev's tip with only --issue.
+# Read from GitHub, never from a checkout of dev (see the header).
+retry git fetch -q origin dev
+if [ -n "$pr" ]; then
+  sha=$(retry gh pr view "$pr" --json mergeCommit -q .mergeCommit.oid)
+else
+  sha=$(git rev-parse origin/dev)
+fi
+echo "   dev at ${sha:0:7}: $(git log -1 --format=%s "$sha")"
 
 # --- 4: staging deploy -------------------------------------------------------
 step "Waiting for deploy-staging of ${sha:0:7}"
