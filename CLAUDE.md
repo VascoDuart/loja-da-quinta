@@ -90,4 +90,4 @@ cd web && npx playwright test e2e/<ficheiro>.spec.ts --project=desktop        # 
 
 - **Uma variável obrigatória nova tem de estar na Render antes do merge**, senão a API recusa arrancar e o deploy falha.
 - O `JOBS_TOKEN` tem o mesmo valor que o segredo `STAGING_JOBS_TOKEN` do GitHub.
-- O workflow `stock-alerts.yml` (agendamento e `workflow_dispatch`) só funciona depois de estar na `main`. Até lá, `scripts/stock-alerts.sh` corre o job à mão.
+- O GitHub lê o `stock-alerts.yml` (agendamento e `workflow_dispatch`) e o `dependabot.yml` da `main`: alterações a estes ficheiros só contam depois de lá chegarem. `scripts/stock-alerts.sh` também corre o job à mão.

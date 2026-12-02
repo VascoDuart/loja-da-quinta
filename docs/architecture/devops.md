@@ -18,7 +18,7 @@ flowchart LR
 3. A proteção da `dev` e da `main` só deixa fazer merge com os dois agregadores verdes **e** com o branch atualizado com a `dev`. Ninguém faz commit diretamente nestes branches.
 4. O merge na `dev` é em *squash*: um commit por issue, com `Closes #N`.
 5. O push na `dev` dispara o `deploy-staging.yml`, que publica e testa o staging.
-6. Na release, a `dev` entra na `main` com um merge commit (ainda por fazer, #19).
+6. Na release, a `dev` entra na `main` com um merge commit. A primeira release (`v1.0.0`) é o #19; antes dela, a `main` só foi sincronizada para o GitHub passar a ler os ficheiros que só contam no branch principal (ver Dependabot e `stock-alerts.yml`).
 
 `scripts/finish-issue.sh --pr <PR> --issue <N>` faz os passos 3 a 5 numa só ordem: atualiza o branch se estiver atrasado, espera pelos checks, faz o merge, espera pelo deploy, resume os E2E, fecha o issue e move o cartão para *Done*.
 
@@ -81,11 +81,13 @@ Corre em cada push na `dev`. Nunca correm dois ao mesmo tempo (`concurrency`): o
 
 Porque não há uma tarefa dentro da API: a Render adormece a API ao fim de 15 minutos sem pedidos, e uma goroutine agendada nunca chegaria a correr. O pedido do workflow acorda-a.
 
-O GitHub só corre agendamentos (e o botão *Run workflow*) a partir do branch principal, a `main`. **Isto só começa a funcionar com a release (#19).** Até lá, o script corre-se à mão.
+O GitHub só corre agendamentos (e o botão *Run workflow*) a partir do branch principal, a `main`: uma alteração ao agendamento só conta depois de chegar lá. Por agora aponta para o staging. O script também se pode correr à mão.
 
 ### Dependabot
 
-`.github/dependabot.yml` abre PRs semanais para atualizar dependências de Go, npm, Docker e Actions:
+O Dependabot lê o `.github/dependabot.yml` **do branch principal (`main`)**, mesmo abrindo os PRs para a `dev`: uma alteração à configuração só conta depois de chegar à `main`. Antes de fazer merge de um PR dele, confirma-se na mesma a data de publicação da versão.
+
+A configuração abre PRs semanais para atualizar dependências de Go, npm, Docker e Actions:
 
 - só propõe versões publicadas há pelo menos **14 dias** (*cooldown*), a mesma regra do projeto: dá tempo para se descobrir uma versão comprometida;
 - agrupa atualizações relacionadas num só PR;
@@ -154,6 +156,6 @@ Gera-se com `openssl rand` ou `go run ./cmd/jwtkey` e envia-se por *pipe* (`| gh
 - Um segundo conjunto de serviços: projeto na Vercel, serviço na Render e branch `main` na Neon, com os seus papéis e segredos.
 - Um workflow de deploy para a `main`, com os mesmos passos do staging.
 - A primeira release: PR da `dev` para a `main` (merge commit) e etiqueta `v1.0.0`.
-- Com a `main` publicada, o `stock-alerts.yml` passa a correr sozinho.
+- Apontar o `stock-alerts.yml` para a produção.
 
 **Em resumo:** nada chega ao staging sem passar nos testes e nos scans de segurança, e nada chegará à produção sem ter passado primeiro no staging.

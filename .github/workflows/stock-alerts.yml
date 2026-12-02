@@ -1,18 +1,17 @@
 name: stock-alerts
 
-# Dispara o alerta diário de stock (RF-12, ADR-0015). A API no plano gratuito
-# da Render adormece, por isso o agendamento está aqui e não dentro dela.
+# Triggers the daily stock alert (RF-12, ADR-0015). The API sleeps on Render's
+# free plan, so the schedule lives here instead of inside it.
 #
-# O cron é em UTC e Lisboa muda de hora: 06:00 UTC são as 07:00 no verão e
-# 07:00 UTC são as 07:00 no inverno. A API só envia a partir das 07:00 de
-# Lisboa e no máximo uma vez por dia, por isso o outro disparo não faz nada.
+# Cron runs in UTC and Lisbon changes its clocks: 06:00 UTC is 07:00 in summer
+# and 07:00 UTC is 07:00 in winter. The API only sends from 07:00 Lisbon time
+# and at most once a day, so the other trigger does nothing.
 #
-# O agendamento e o botão "Run workflow" só funcionam com este ficheiro no
-# branch por omissão (main): começam com a release (#19). Até lá, corre-se o
-# scripts/stock-alerts.sh à mão. Aponta para o staging; a produção vem com a
-# release.
+# GitHub only runs the schedule and the "Run workflow" button from the default
+# branch (main), so changes here count once they reach it. It points at staging;
+# production comes with the release (#19).
 #
-# Segredo: STAGING_JOBS_TOKEN (o mesmo valor que JOBS_TOKEN na Render).
+# Secret: STAGING_JOBS_TOKEN (same value as JOBS_TOKEN on Render).
 
 on:
   schedule:
@@ -36,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Pedir o alerta do dia
+      - name: Request today's alert
         env:
           API_URL: https://loja-da-quinta-api-staging.onrender.com
           JOBS_TOKEN: ${{ secrets.STAGING_JOBS_TOKEN }}
