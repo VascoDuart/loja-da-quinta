@@ -1,0 +1,39 @@
+name: audit-ip-cleanup
+
+# Clears the IPs of the audit log older than 90 days (RNF-13, ADR-0017),
+# once a day. The API sleeps on Render's free plan, so the schedule lives here
+# instead of inside it (ADR-0015). Repeating it is safe: the API only clears
+# rows older than 90 days that still have an IP.
+#
+# GitHub only runs the schedule and the "Run workflow" button from the default
+# branch (main), so changes here count once they reach it. It points at staging;
+# production comes with the release (#19).
+#
+# Secret: STAGING_JOBS_TOKEN (same value as JOBS_TOKEN on Render).
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-ip-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: cleanup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Clear the audit IPs older than 90 days
+        env:
+          API_URL: https://loja-da-quinta-api-staging.onrender.com
+          JOBS_TOKEN: ${{ secrets.STAGING_JOBS_TOKEN }}
+        run: bash scripts/audit-ip-cleanup.sh

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/VascoDuart/loja-da-quinta/api/internal/audit"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/auth"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/catalog"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/health"
@@ -58,10 +59,13 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, pool *pgxpool
 	if err != nil {
 		return nil, err
 	}
+	// Every module records its changes in the audit log through this store,
+	// inside its own transactions; only the audit module reads the log.
+	auditStore := audit.NewPostgresStore(pool)
 	// users uses the session store to end sessions (deactivating a user,
 	// changing the role); auth uses users to check credentials.
-	sessions := auth.NewPostgresStore(pool)
-	userSvc, err := users.NewService(ctx, users.NewPostgresRepo(pool), password.New(password.OWASP, maxConcurrentHashes), sessions)
+	sessions := auth.NewPostgresStore(pool, auditStore)
+	userSvc, err := users.NewService(ctx, users.NewPostgresRepo(pool, auditStore), password.New(password.OWASP, maxConcurrentHashes), sessions)
 	if err != nil {
 		return nil, err
 	}
@@ -69,16 +73,16 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, pool *pgxpool
 	// The stock asks the catalog for the products, and the catalog asks the
 	// stock how much there is and whether a product has lots: each one only
 	// knows the other's service.
-	catalogStore := catalog.NewPostgresStore(pool)
+	catalogStore := catalog.NewPostgresStore(pool, auditStore)
 	catalogSvc := catalog.NewService(catalogStore, catalogStore)
-	inventoryStore := inventory.NewPostgresStore(pool)
+	inventoryStore := inventory.NewPostgresStore(pool, auditStore)
 	inventorySvc := inventory.NewService(inventoryStore, catalogProducts{catalogSvc}, o.now)
 	catalogSvc.WithStock(inventorySvc)
 	alerts := inventory.NewAlerts(inventorySvc, inventoryStore, newRecipients(cfg, userSvc), o.notifier, log)
 	// A sale prices its lines with the catalog and takes the stock through
 	// the inventory store, inside the sale's own transaction.
 	salesSvc := sales.NewService(
-		sales.NewPostgresStore(pool, saleStock{store: inventoryStore, now: o.now}),
+		sales.NewPostgresStore(pool, saleStock{store: inventoryStore, now: o.now}, auditStore),
 		saleProducts{catalogSvc},
 		o.now,
 	)
@@ -90,6 +94,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, pool *pgxpool
 		catalog.NewEndpoints(catalogSvc),
 		inventory.NewEndpoints(inventorySvc, alerts),
 		sales.NewEndpoints(salesSvc),
+		audit.NewEndpoints(audit.NewService(auditStore, o.now), log),
 	)
 	return httpserver.NewHandler(cfg, log, api, httpserver.Security{
 		Authenticate: authSvc.Authenticate,

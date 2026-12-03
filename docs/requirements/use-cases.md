@@ -160,3 +160,29 @@ flowchart LR
 - Contam só as vendas concluídas; as anuladas ficam de fora.
 - Os dias, as semanas (de segunda a domingo) e os meses são os de Lisboa. Nas semanas e nos meses cortados pelo intervalo só contam os dias escolhidos.
 - Os produtos ordenam-se pelo valor vendido, porque quantidades em quilos, unidades ou molhos não se comparam.
+
+## UC-11 · Consultar registo de auditoria
+
+**Ator:** Gestor
+**Pré-condições:** o gestor tem sessão iniciada.
+**Pós-condições:** nenhuma; a consulta só lê.
+
+### Fluxo principal
+
+1. O gestor abre a auditoria, que mostra os eventos dos últimos 7 dias, do mais recente para o mais antigo.
+2. Pode filtrar por utilizador, por entidade (sessões, utilizadores, categorias, produtos, imagens, lotes de stock, vendas) e pelo primeiro e o último dia.
+3. Cada evento mostra o que aconteceu, quem o fez, quando, o registo a que se refere, o IP e os detalhes (numa edição, os campos que mudaram, antes e depois).
+4. Com mais de 50 eventos, "Carregar mais" mostra os seguintes.
+
+### Fluxos alternativos
+
+- **2a. Primeiro dia depois do último:** o ecrã avisa e não faz a pesquisa.
+- **2b. Período com mais de 366 dias:** o servidor recusa (`422`) e o ecrã mostra a mensagem.
+- **3a. Evento sem autor:** um login falhado aparece como "Desconhecido" e uma conta criada na linha de comandos como "Sistema".
+- **3b. Evento com mais de 90 dias:** já não tem IP (RNF-13).
+
+### Regras de negócio
+
+- Cada alteração de dados e cada início de sessão grava um evento na mesma transação da alteração: não há alteração sem evento nem evento sem alteração ([ADR-0017](../adr/0017-auditoria-na-transacao-de-cada-alteracao.md)).
+- A auditoria só se acrescenta: ninguém a edita nem a apaga pela app. A única alteração é o job diário que tira o IP às linhas com mais de 90 dias.
+- Nunca guarda palavras-passe, hashes nem tokens. De um login falhado guarda o IP e a conta, se o e-mail existir, mas não o que foi escrito.

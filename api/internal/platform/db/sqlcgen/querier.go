@@ -28,17 +28,24 @@ type Querier interface {
 	DeleteProductImages(ctx context.Context, productID uuid.UUID) (int64, error)
 	GetLot(ctx context.Context, id uuid.UUID) (GetLotRow, error)
 	GetProduct(ctx context.Context, id uuid.UUID) (GetProductRow, error)
-	// A versão pública da imagem é o hash da versão grande: entra no URL e
-	// muda sempre que a imagem muda.
+	// The public version of the image is the hash of the large version: it goes
+	// in the URL and changes whenever the image changes.
 	GetProductImage(ctx context.Context, arg GetProductImageParams) (GetProductImageRow, error)
-	GetRefreshFamilyByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
-	// Bloqueia a linha até ao fim da transação: dois pedidos com o mesmo token
-	// nunca rodam os dois.
+	GetRefreshFamilyByHash(ctx context.Context, tokenHash []byte) (GetRefreshFamilyByHashRow, error)
+	// Locks the row until the end of the transaction: two requests with the same
+	// token never both rotate it.
 	GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetRefreshTokenForUpdateRow, error)
 	GetSaleByKey(ctx context.Context, arg GetSaleByKeyParams) (GetSaleByKeyRow, error)
-	// Queries do módulo users. Só este módulo lê ou escreve a tabela users.
+	// Queries of the users module. Only this module reads or writes the users
+	// table.
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	// Queries of the audit module. Only this module reads audit_log; the other
+	// modules write to it through the audit Recorder, inside their own
+	// transactions (ADR-0017).
+	// The IP goes in as text ('' = none) so that an invalid value fails here, in
+	// the transaction of the change, and never silently.
+	InsertAuditEvent(ctx context.Context, arg InsertAuditEventParams) error
 	// Queries of the inventory module. Only this module reads or writes
 	// stock_lots and stock_movements.
 	//
@@ -51,7 +58,8 @@ type Querier interface {
 	// sale_id is set for sale (venda) and void (anulacao) movements only.
 	InsertMovement(ctx context.Context, arg InsertMovementParams) (InsertMovementRow, error)
 	InsertProductImage(ctx context.Context, arg InsertProductImageParams) error
-	// Queries do módulo auth. Só este módulo lê ou escreve a tabela refresh_tokens.
+	// Queries of the auth module. Only this module reads or writes the
+	// refresh_tokens table.
 	InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) error
 	// Queries of the sales module. Only this module reads or writes sales and
 	// sale_items. Quantities go in and out as integer thousandths (…_milli) and
@@ -62,12 +70,15 @@ type Querier interface {
 	// (inserts).
 	InsertSale(ctx context.Context, arg InsertSaleParams) (InsertSaleRow, error)
 	InsertSaleItem(ctx context.Context, arg InsertSaleItemParams) error
-	// Queries do módulo catalog. Só este módulo lê ou escreve categories,
-	// products e product_images.
+	// The newest events first, with optional filters, one page at a time
+	// (keyset: the page after the last id seen).
+	ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]ListAuditEventsRow, error)
+	// Queries of the catalog module. Only this module reads or writes
+	// categories, products and product_images.
 	//
-	// As quantidades saem e entram em milésimos inteiros (low_stock_milli), como
-	// o dinheiro em cêntimos (ADR-0009): nunca há vírgula flutuante entre a base
-	// de dados e a API.
+	// Quantities go in and out as integer thousandths (low_stock_milli), like
+	// money in cents (ADR-0009): there is never floating point between the
+	// database and the API.
 	ListCategories(ctx context.Context) ([]ListCategoriesRow, error)
 	// Lines of several sales at once (the list of a day).
 	ListItemsOfSales(ctx context.Context, saleIds []uuid.UUID) ([]ListItemsOfSalesRow, error)
@@ -77,9 +88,10 @@ type Querier interface {
 	// (FEFO), at most 200.
 	ListLots(ctx context.Context, arg ListLotsParams) ([]ListLotsRow, error)
 	ListProducts(ctx context.Context) ([]ListProductsRow, error)
-	// Catálogo público: só produtos ativos e públicos, e só as colunas que o
-	// público pode ver (nunca IVA, limiar de stock, ativo nem datas). O limiar
-	// vem só para o serviço decidir a disponibilidade; não sai para a API.
+	// Public catalog: only active and public products, and only the columns the
+	// public may see (never VAT, low-stock threshold, active or dates). The
+	// threshold only comes for the service to decide the availability; it never
+	// goes out to the API.
 	ListPublicProducts(ctx context.Context) ([]ListPublicProductsRow, error)
 	ListSaleItems(ctx context.Context, saleID uuid.UUID) ([]ListSaleItemsRow, error)
 	// Sales recorded in [from, to), most recent first. The caller passes the
@@ -90,12 +102,16 @@ type Querier interface {
 	// totals must count every lot.
 	ListStockedLots(ctx context.Context) ([]ListStockedLotsRow, error)
 	ListUsers(ctx context.Context) ([]User, error)
+	// Locks the category for a rename or a delete, and gives its name before the
+	// change (for the audit log).
+	LockCategory(ctx context.Context, id uuid.UUID) (LockCategoryRow, error)
 	// Locks the lot until the end of the transaction: whoever wants to change the
 	// same lot (another adjustment, a sale) waits, and then reads what is left.
 	// It is the basis of every stock outflow (adjustments, breakage).
 	LockLot(ctx context.Context, id uuid.UUID) (LockLotRow, error)
-	// Bloqueia o produto durante a troca da imagem: dois uploads ao mesmo tempo
-	// não deixam versões misturadas.
+	// Locks the product while it changes: two image uploads at the same time do
+	// not leave mixed versions, and the state read before an edit or a delete
+	// (for the audit log) is the one that is changed.
 	LockProduct(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	// Locks the sale for voiding it (#16): a second void of the same sale waits
 	// here and then sees it already voided.
@@ -105,6 +121,9 @@ type Querier interface {
 	// its products in id order and each product's lots in this order, so two
 	// sales always lock in the same order and never deadlock.
 	LockSellableLots(ctx context.Context, arg LockSellableLotsParams) ([]LockSellableLotsRow, error)
+	// Locks the user for an edit, and gives the state before it (for the audit
+	// log).
+	LockUser(ctx context.Context, id uuid.UUID) (User, error)
 	ProductExists(ctx context.Context, id uuid.UUID) (bool, error)
 	// Whether the product has any lot (with or without stock): its unit can no
 	// longer change.
@@ -121,8 +140,8 @@ type Querier interface {
 	ReportTopProducts(ctx context.Context, arg ReportTopProductsParams) ([]ReportTopProductsRow, error)
 	RevokeRefreshFamily(ctx context.Context, familyID uuid.UUID) (int64, error)
 	RevokeRefreshToken(ctx context.Context, id uuid.UUID) error
-	// Desativar um utilizador, mudar-lhe o papel ou a palavra-passe termina
-	// todas as sessões dele.
+	// Deactivating a user, or changing their role or password, ends all their
+	// sessions.
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) (int64, error)
 	// What a sale took from each lot (#16): the sum of its "venda" movements per
 	// lot, as a positive quantity. Sorted as a sale locks lots (product id, then
@@ -134,10 +153,11 @@ type Querier interface {
 	// within their expiry date (a lot that expires today still counts). Products
 	// without stock are left out.
 	StockByProduct(ctx context.Context, arg StockByProductParams) ([]StockByProductRow, error)
-	// Só grava se ninguém mudou o produto desde que o cliente o leu (If-Match):
-	// sem linhas devolvidas, o produto não existe ou a versão é outra.
+	// Only writes if nobody changed the product since the client read it
+	// (If-Match): no row back means the product does not exist or the version is
+	// another one.
 	UpdateProduct(ctx context.Context, arg UpdateProductParams) (uuid.UUID, error)
-	// Os campos a NULL ficam como estão.
+	// NULL fields stay as they are.
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 }
 

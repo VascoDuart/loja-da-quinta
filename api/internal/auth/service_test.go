@@ -29,6 +29,13 @@ func (f *fakeUsers) Authenticate(_ context.Context, email, password string) (use
 	return users.User{}, users.ErrInvalidCredentials
 }
 
+func (f *fakeUsers) AccountID(_ context.Context, email string) (uuid.UUID, error) {
+	if users.NormalizeEmail(email) == f.user.Email {
+		return f.user.ID, nil
+	}
+	return uuid.Nil, nil
+}
+
 func (f *fakeUsers) GetActive(_ context.Context, id uuid.UUID) (users.User, error) {
 	if id == f.user.ID && f.user.Active {
 		return f.user, nil
@@ -41,6 +48,9 @@ func (f *fakeUsers) GetActive(_ context.Context, id uuid.UUID) (users.User, erro
 type memStore struct {
 	mu     sync.Mutex
 	tokens []*memToken
+	// failed are the accounts of the failed logins recorded (uuid.Nil: an
+	// unknown e-mail).
+	failed []uuid.UUID
 }
 
 type memToken struct {
@@ -63,6 +73,13 @@ func (m *memStore) Create(_ context.Context, userID, familyID uuid.UUID, hash []
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.tokens = append(m.tokens, &memToken{userID: userID, familyID: familyID, hash: hash, expiresAt: exp})
+	return nil
+}
+
+func (m *memStore) FailedLogin(_ context.Context, accountID uuid.UUID) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.failed = append(m.failed, accountID)
 	return nil
 }
 
@@ -166,6 +183,22 @@ func TestLoginWrongPassword(t *testing.T) {
 	}
 	if len(f.store.tokens) != 0 {
 		t.Error("um login falhado não cria sessão")
+	}
+}
+
+func TestFailedLoginsAreRecordedWithTheAccountButNotWhenBlocked(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	_, _ = f.svc.Login(ctx, "Maria@quinta.pt", "wrong", "203.0.113.1")
+	_, _ = f.svc.Login(ctx, "nobody@quinta.pt", "wrong", "203.0.113.1")
+	if len(f.store.failed) != 2 || f.store.failed[0] != f.users.user.ID || f.store.failed[1] != uuid.Nil {
+		t.Fatalf("want the known account and then none, got %v", f.store.failed)
+	}
+	for range failuresPerAccount {
+		_, _ = f.svc.Login(ctx, "maria@quinta.pt", "wrong", "203.0.113.2")
+	}
+	if n := len(f.store.failed); n != 2+failuresPerAccount-1 {
+		t.Errorf("an attempt blocked by the limits must not be recorded: %d recorded", n)
 	}
 }
 

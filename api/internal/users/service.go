@@ -11,33 +11,32 @@ import (
 	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
 )
 
-// Service tem os casos de uso dos utilizadores.
+// Service has the use cases of the users.
 //
-// Os métodos de gestão recebem quem os pede (actor) e voltam a verificar o
-// papel: o RBAC da API já o fez, mas se outro módulo ou um bug chamar o
-// serviço por outro caminho, a regra continua a valer.
+// The management methods receive who asks (actor) and check the role again:
+// the API's RBAC already did, but if another module or a bug calls the
+// service by another path, the rule still holds.
 type Service struct {
 	repo     Repo
 	hasher   Hasher
 	sessions SessionRevoker
-	// dummyHash serve para um e-mail desconhecido demorar o mesmo que uma
-	// palavra-passe errada: sem isso, o tempo de resposta revelaria que
-	// contas existem.
+	// dummyHash makes an unknown e-mail take as long as a wrong password:
+	// without it, the response time would reveal which accounts exist.
 	dummyHash string
 }
 
-// NewService cria o serviço. Calcula logo o hash de referência. sessions
-// pode ser nil só em comandos que não editam utilizadores (createuser).
+// NewService creates the service and computes the reference hash. sessions
+// may be nil only in commands that never edit users (createuser).
 func NewService(ctx context.Context, repo Repo, hasher Hasher, sessions SessionRevoker) (*Service, error) {
 	dummy, err := hasher.Hash(ctx, "palavra-passe-que-nunca-coincide")
 	if err != nil {
-		return nil, fmt.Errorf("calcular o hash de referência: %w", err)
+		return nil, fmt.Errorf("compute the reference hash: %w", err)
 	}
 	return &Service{repo: repo, hasher: hasher, sessions: sessions, dummyHash: dummy}, nil
 }
 
-// Authenticate verifica o e-mail e a palavra-passe. Devolve sempre
-// ErrInvalidCredentials quando falha, seja qual for o motivo.
+// Authenticate checks the e-mail and the password. It always returns
+// ErrInvalidCredentials when it fails, whatever the reason.
 func (s *Service) Authenticate(ctx context.Context, email, password string) (User, error) {
 	u, err := s.repo.FindByEmail(ctx, NormalizeEmail(email))
 	if errors.Is(err, ErrNotFound) {
@@ -49,16 +48,31 @@ func (s *Service) Authenticate(ctx context.Context, email, password string) (Use
 	}
 	ok, err := s.hasher.Verify(ctx, password, u.PasswordHash)
 	if err != nil {
-		return User{}, fmt.Errorf("verificar a palavra-passe: %w", err)
+		return User{}, fmt.Errorf("verify the password: %w", err)
 	}
-	// A conta desativada só se verifica depois do hash, para demorar o mesmo.
+	// A deactivated account is only checked after the hash, to take as long.
 	if !ok || !u.Active {
 		return User{}, ErrInvalidCredentials
 	}
 	return u, nil
 }
 
-// GetActive devolve um utilizador ativo, ou ErrNotFound.
+// AccountID returns the id of the account with this e-mail, or uuid.Nil if
+// there is none. Only for the audit log of a failed login (the e-mail typed
+// is never recorded: it may be a password typed in the wrong field); never
+// for a response, which would reveal which accounts exist.
+func (s *Service) AccountID(ctx context.Context, email string) (uuid.UUID, error) {
+	u, err := s.repo.FindByEmail(ctx, NormalizeEmail(email))
+	if errors.Is(err, ErrNotFound) {
+		return uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return u.ID, nil
+}
+
+// GetActive returns an active user, or ErrNotFound.
 func (s *Service) GetActive(ctx context.Context, id uuid.UUID) (User, error) {
 	u, err := s.repo.FindByID(ctx, id)
 	if err != nil {
@@ -70,9 +84,9 @@ func (s *Service) GetActive(ctx context.Context, id uuid.UUID) (User, error) {
 	return u, nil
 }
 
-// ActiveManagerEmails devolve os e-mails dos gestores ativos, para os avisos
-// da loja (alertas de stock). Não recebe quem pede: só serve a outros módulos,
-// nunca um pedido de um utilizador.
+// ActiveManagerEmails returns the e-mails of the active managers, for the
+// shop's notices (stock alerts). It does not receive who asks: it only serves
+// other modules, never a user's request.
 func (s *Service) ActiveManagerEmails(ctx context.Context) ([]string, error) {
 	all, err := s.repo.List(ctx)
 	if err != nil {
@@ -87,8 +101,8 @@ func (s *Service) ActiveManagerEmails(ctx context.Context) ([]string, error) {
 	return out, nil
 }
 
-// Create cria um utilizador sem verificar quem pede: só para o comando
-// createuser, que corre com acesso direto à base de dados.
+// Create creates a user without checking who asks: only for the createuser
+// command, which runs with direct access to the database.
 func (s *Service) Create(ctx context.Context, n NewUser) (User, error) {
 	n.Email = NormalizeEmail(n.Email)
 	n.Name = strings.TrimSpace(n.Name)
@@ -97,12 +111,12 @@ func (s *Service) Create(ctx context.Context, n NewUser) (User, error) {
 	}
 	hash, err := s.hasher.Hash(ctx, n.Password)
 	if err != nil {
-		return User{}, fmt.Errorf("calcular o hash: %w", err)
+		return User{}, fmt.Errorf("compute the hash: %w", err)
 	}
 	return s.repo.Create(ctx, NewRecord{Email: n.Email, Name: n.Name, Role: n.Role, PasswordHash: hash})
 }
 
-// List devolve todos os utilizadores (só o gestor).
+// List returns every user (only the manager).
 func (s *Service) List(ctx context.Context, actor identity.Principal) ([]User, error) {
 	if err := requireGestor(actor); err != nil {
 		return nil, err
@@ -110,7 +124,7 @@ func (s *Service) List(ctx context.Context, actor identity.Principal) ([]User, e
 	return s.repo.List(ctx)
 }
 
-// CreateBy cria um utilizador a pedido de um gestor.
+// CreateBy creates a user at a manager's request.
 func (s *Service) CreateBy(ctx context.Context, actor identity.Principal, n NewUser) (User, error) {
 	if err := requireGestor(actor); err != nil {
 		return User{}, err
@@ -118,8 +132,8 @@ func (s *Service) CreateBy(ctx context.Context, actor identity.Principal, n NewU
 	return s.Create(ctx, n)
 }
 
-// Update edita um utilizador a pedido de um gestor. Desativar, mudar o papel
-// ou a palavra-passe termina as sessões dele.
+// Update edits a user at a manager's request. Deactivating, changing the role
+// or the password ends the user's sessions.
 func (s *Service) Update(ctx context.Context, actor identity.Principal, id uuid.UUID, u Update) (User, error) {
 	if err := requireGestor(actor); err != nil {
 		return User{}, err
@@ -143,7 +157,7 @@ func (s *Service) Update(ctx context.Context, actor identity.Principal, id uuid.
 	if u.Password != nil {
 		hash, err := s.hasher.Hash(ctx, *u.Password)
 		if err != nil {
-			return User{}, fmt.Errorf("calcular o hash: %w", err)
+			return User{}, fmt.Errorf("compute the hash: %w", err)
 		}
 		changes.PasswordHash = &hash
 	}
@@ -152,11 +166,11 @@ func (s *Service) Update(ctx context.Context, actor identity.Principal, id uuid.
 	if err != nil {
 		return User{}, err
 	}
-	// Depois de gravar: se a revogação falhar, a renovação já recusa contas
-	// desativadas, e o erro chega ao gestor para tentar de novo.
+	// After saving: if revoking fails, refreshing already refuses deactivated
+	// accounts, and the error reaches the manager to try again.
 	if u.EndsSessions(before) {
 		if err := s.sessions.RevokeAllForUser(ctx, id); err != nil {
-			return User{}, fmt.Errorf("terminar as sessões: %w", err)
+			return User{}, fmt.Errorf("end the sessions: %w", err)
 		}
 	}
 	return after, nil

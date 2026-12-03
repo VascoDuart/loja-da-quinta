@@ -53,6 +53,10 @@ As dependências apontam para dentro: o domínio não importa nada de HTTP nem d
 
 `inventory` e `sales` estão em destaque porque partilham a transação da venda: o store do `sales` abre a transação, grava a venda e passa o `pgx.Tx` à porta `Stock`, que na composição é o `inventory.PostgresStore.TakeForSale` (bloqueia os lotes por FEFO e grava os movimentos). O `sales` nunca lê as tabelas do stock, e o `inventory` nunca lê as das vendas.
 
+## Auditoria
+
+Cada store que escreve dados recebe a porta `auditlog.Recorder` e grava o evento no seu próprio `pgx.Tx`, depois da alteração: se a alteração falha, o evento vai com ela; se o evento falha, a alteração é desfeita ([ADR-0017](../adr/0017-auditoria-na-transacao-de-cada-alteracao.md)). O autor e o IP vêm do contexto do pedido. Na composição, a porta é o `audit.PostgresStore`, o único código que lê `audit_log` (`GET /audit`). O job dos 90 dias segue o mesmo caminho dos alertas, abaixo: `POST /api/v1/jobs/audit-ip-cleanup`.
+
 ## Alertas diários
 
 Não há nenhuma goroutine agendada: no plano gratuito a API adormece e às 07:00 não estaria a correr ([ADR-0015](../adr/0015-alertas-diarios-por-agendamento-externo.md)). Um workflow do GitHub Actions chama `POST /api/v1/jobs/stock-alerts` com o token dos jobs.

@@ -13,14 +13,19 @@ import (
 )
 
 const getRefreshFamilyByHash = `-- name: GetRefreshFamilyByHash :one
-SELECT family_id FROM refresh_tokens WHERE token_hash = $1
+SELECT family_id, user_id FROM refresh_tokens WHERE token_hash = $1
 `
 
-func (q *Queries) GetRefreshFamilyByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {
+type GetRefreshFamilyByHashRow struct {
+	FamilyID uuid.UUID
+	UserID   uuid.UUID
+}
+
+func (q *Queries) GetRefreshFamilyByHash(ctx context.Context, tokenHash []byte) (GetRefreshFamilyByHashRow, error) {
 	row := q.db.QueryRow(ctx, getRefreshFamilyByHash, tokenHash)
-	var family_id uuid.UUID
-	err := row.Scan(&family_id)
-	return family_id, err
+	var i GetRefreshFamilyByHashRow
+	err := row.Scan(&i.FamilyID, &i.UserID)
+	return i, err
 }
 
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
@@ -38,8 +43,8 @@ type GetRefreshTokenForUpdateRow struct {
 	RevokedAt *time.Time
 }
 
-// Bloqueia a linha até ao fim da transação: dois pedidos com o mesmo token
-// nunca rodam os dois.
+// Locks the row until the end of the transaction: two requests with the same
+// token never both rotate it.
 func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetRefreshTokenForUpdateRow, error) {
 	row := q.db.QueryRow(ctx, getRefreshTokenForUpdate, tokenHash)
 	var i GetRefreshTokenForUpdateRow
@@ -66,7 +71,8 @@ type InsertRefreshTokenParams struct {
 	ExpiresAt time.Time
 }
 
-// Queries do módulo auth. Só este módulo lê ou escreve a tabela refresh_tokens.
+// Queries of the auth module. Only this module reads or writes the
+// refresh_tokens table.
 func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) error {
 	_, err := q.db.Exec(ctx, insertRefreshToken,
 		arg.UserID,
@@ -105,8 +111,8 @@ UPDATE refresh_tokens SET revoked_at = now()
 WHERE user_id = $1 AND revoked_at IS NULL
 `
 
-// Desativar um utilizador, mudar-lhe o papel ou a palavra-passe termina
-// todas as sessões dele.
+// Deactivating a user, or changing their role or password, ends all their
+// sessions.
 func (q *Queries) RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeUserRefreshTokens, userID)
 	if err != nil {

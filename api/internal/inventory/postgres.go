@@ -12,14 +12,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/auditlog"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db/sqlcgen"
 )
 
 // PostgresStore implements Repo with the sqlc queries (queries/inventory.sql).
-type PostgresStore struct{ pool *pgxpool.Pool }
+// Entries, adjustments and write-offs are recorded in the audit log, in the
+// same transaction; the movements of a sale or a void are recorded by the
+// sale's own event.
+type PostgresStore struct {
+	pool  *pgxpool.Pool
+	audit auditlog.Recorder
+}
 
 // NewPostgresStore creates the store.
-func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
+func NewPostgresStore(pool *pgxpool.Pool, audit auditlog.Recorder) *PostgresStore {
+	return &PostgresStore{pool: pool, audit: audit}
+}
 
 var (
 	_ Repo      = (*PostgresStore)(nil)
@@ -28,7 +37,7 @@ var (
 
 func (s *PostgresStore) CreateLot(ctx context.Context, in NewLot, unit string, userID uuid.UUID) (Lot, error) {
 	var lot Lot
-	err := s.inTx(ctx, func(q *sqlcgen.Queries) error {
+	err := s.inTx(ctx, func(tx pgx.Tx, q *sqlcgen.Queries) error {
 		r, err := q.InsertLot(ctx, sqlcgen.InsertLotParams{
 			ProductID: in.ProductID, Unit: unit, QuantityMilli: in.QuantityMilli,
 			HarvestedOn: in.HarvestedOn, ExpiresOn: in.ExpiresOn,
@@ -49,7 +58,13 @@ func (s *PostgresStore) CreateLot(ctx context.Context, in NewLot, unit string, u
 			return fmt.Errorf("insert the entry movement: %w", err)
 		}
 		lot = toLot(sqlcgen.LockLotRow(r))
-		return nil
+		return s.audit.Record(ctx, tx, auditlog.Event{
+			Action: "stock_lot.created", Entity: "stock_lot", EntityID: r.ID.String(), ActorID: userID,
+			Metadata: map[string]any{
+				"productId": in.ProductID, "unit": unit, "quantityMilli": in.QuantityMilli,
+				"harvestedOn": in.HarvestedOn.Format(time.DateOnly), "expiresOn": in.ExpiresOn.Format(time.DateOnly),
+			},
+		})
 	})
 	return lot, err
 }
@@ -82,25 +97,35 @@ func (s *PostgresStore) Move(ctx context.Context, m Movement) (Lot, RecordedMove
 		lot Lot
 		rec RecordedMovement
 	)
-	err := s.inTx(ctx, func(q *sqlcgen.Queries) error {
+	err := s.inTx(ctx, func(tx pgx.Tx, q *sqlcgen.Queries) error {
 		locked, err := lockLot(ctx, q, m.LotID)
 		if err != nil {
 			return err
 		}
 		lot, rec, err = applyMovement(ctx, q, locked, m)
-		return err
+		if err != nil {
+			return err
+		}
+		return s.audit.Record(ctx, tx, auditlog.Event{
+			Action: "stock_lot.adjusted", Entity: "stock_lot", EntityID: locked.ID.String(), ActorID: m.UserID,
+			Metadata: map[string]any{
+				"type": string(m.Type), "productId": locked.ProductID, "unit": locked.Unit,
+				"quantityMilli": m.QuantityMilli, "reason": m.Reason,
+				"leftMilli": map[string]int64{"from": locked.QtyLeftMilli, "to": lot.QtyLeftMilli},
+			},
+		})
 	})
 	return lot, rec, err
 }
 
 // inTx runs fn in a transaction: commits if fn succeeds, rolls back if not.
-func (s *PostgresStore) inTx(ctx context.Context, fn func(q *sqlcgen.Queries) error) error {
+func (s *PostgresStore) inTx(ctx context.Context, fn func(tx pgx.Tx, q *sqlcgen.Queries) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin the transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }() // no-op after Commit
-	if err := fn(sqlcgen.New(tx)); err != nil {
+	if err := fn(tx, sqlcgen.New(tx)); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

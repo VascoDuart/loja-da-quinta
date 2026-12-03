@@ -1,3 +1,4 @@
+export * from './audit/audit.zod';
 export * from './auth/auth.zod';
 export * from './catalog/catalog.zod';
 export * from './health/health.zod';

@@ -14,7 +14,7 @@ Defesa em profundidade: cada camada assume que a anterior pode falhar.
 | **Dados** | Queries parametrizadas (sqlc), TLS para a Neon, papéis PostgreSQL `migrator`, `app` e `readonly` ([modelo de dados](../architecture/data-model.md#papéis-postgresql)). |
 | **Segredos** | Variáveis de ambiente na Render e na Vercel e GitHub Secrets. O `.env` é só local e está no `.gitignore`. gitleaks corre no CI. |
 | **Cadeia de fornecimento** | Dependabot, CodeQL, gosec, govulncheck, npm audit e Trivy. Imagem distroless sem root. GitHub Actions fixadas por SHA, com `permissions` mínimas. |
-| **Rastreabilidade** | Auditoria só de acrescento; logs sem palavras-passe, tokens nem cookies; request ID em todos os pedidos. |
+| **Rastreabilidade** | Auditoria de cada alteração e de cada início de sessão (autor, IP, hora, entidade, antes e depois), gravada na transação da alteração e só de acrescento: trigger para toda a gente e papel `app` só com `INSERT` e `SELECT`. IPs apagados ao fim de 90 dias por uma função estreita ([ADR-0017](../adr/0017-auditoria-na-transacao-de-cada-alteracao.md)). Logs e auditoria sem palavras-passe, tokens nem cookies; request ID em todos os pedidos. |
 
 ## Fluxo de autenticação e renovação
 

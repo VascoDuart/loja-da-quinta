@@ -23,6 +23,7 @@ Estado: ⬜ por fazer · 🟡 em curso · ✅ feito · ➖ não aplicável
 | V5 Validação | Saída codificada no contexto (React + CSP) | `web/` | ⬜ |
 | V7 Erros e logs | Erros sem detalhes internos para o cliente | adaptador HTTP | ⬜ |
 | V7 Erros e logs | Logs sem credenciais, tokens nem dados pessoais desnecessários | `platform/logging` | ⬜ |
+| V7 Erros e logs | Eventos de segurança (inícios de sessão, falhados também, e alterações de dados) registados com autor, IP e hora, protegidos contra alteração e sem credenciais | `audit` (ADR-0017) | ✅ |
 | V8 Dados | Dados sensíveis fora de URLs e de `localStorage` | `web/` (testado no E2E) | ✅ |
 | V9 Comunicações | TLS em todas as ligações (browser, proxy, BD, e-mail) | infraestrutura | ⬜ |
 | V10 Código malicioso | Dependências analisadas no CI | `security.yml` (govulncheck, Trivy, CodeQL) | ✅ |

@@ -22,3 +22,4 @@ Para um novo ADR, copia [`template.md`](template.md) e usa o número seguinte.
 | [0014](0014-imagens-dos-produtos-no-postgresql.md) | Imagens dos produtos no PostgreSQL, servidas pela CDN | Aceite |
 | [0015](0015-alertas-diarios-por-agendamento-externo.md) | Alertas diários disparados pelo GitHub Actions | Aceite |
 | [0016](0016-sem-api-gateway-dedicado.md) | Sem API Gateway dedicado: a borda é o rewrite da Vercel e a segurança fica na API | Aceite |
+| [0017](0017-auditoria-na-transacao-de-cada-alteracao.md) | Auditoria gravada na transação de cada alteração, com os IPs limpos por uma função estreita | Aceite |
