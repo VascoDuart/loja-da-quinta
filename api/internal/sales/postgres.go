@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/auditlog"
 	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db/sqlcgen"
 )
 
@@ -33,14 +34,17 @@ type Stock interface {
 }
 
 // PostgresStore implements Repo with the sqlc queries (queries/sales.sql).
+// Every sale and every void is recorded in the audit log, in the same
+// transaction.
 type PostgresStore struct {
 	pool  *pgxpool.Pool
 	stock Stock
+	audit auditlog.Recorder
 }
 
 // NewPostgresStore creates the store.
-func NewPostgresStore(pool *pgxpool.Pool, stock Stock) *PostgresStore {
-	return &PostgresStore{pool: pool, stock: stock}
+func NewPostgresStore(pool *pgxpool.Pool, stock Stock, audit auditlog.Recorder) *PostgresStore {
+	return &PostgresStore{pool: pool, stock: stock, audit: audit}
 }
 
 var _ Repo = (*PostgresStore)(nil)
@@ -80,6 +84,14 @@ func (s *PostgresStore) Create(ctx context.Context, r NewRecord) (Sale, error) {
 		}); err != nil {
 			return Sale{}, fmt.Errorf("insert a sale line: %w", err)
 		}
+	}
+	if err := s.audit.Record(ctx, tx, auditlog.Event{
+		Action: "sale.created", Entity: "sale", EntityID: row.ID.String(), ActorID: r.UserID,
+		Metadata: map[string]any{
+			"number": row.Number, "payment": row.Payment, "totalCents": row.TotalCents, "lines": len(d.Lines),
+		},
+	}); err != nil {
+		return Sale{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return Sale{}, fmt.Errorf("commit the transaction: %w", err)
@@ -134,6 +146,12 @@ func (s *PostgresStore) Void(ctx context.Context, id, userID uuid.UUID, reason s
 	}
 	if err := q.SetSaleVoided(ctx, id); err != nil {
 		return Sale{}, fmt.Errorf("mark the sale voided: %w", err)
+	}
+	if err := s.audit.Record(ctx, tx, auditlog.Event{
+		Action: "sale.voided", Entity: "sale", EntityID: id.String(), ActorID: userID,
+		Metadata: map[string]any{"number": row.Number, "totalCents": row.TotalCents, "reason": reason},
+	}); err != nil {
+		return Sale{}, err
 	}
 	lines, err := saleLines(ctx, q, id)
 	if err != nil {

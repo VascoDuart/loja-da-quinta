@@ -15,10 +15,10 @@ import (
 	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
 )
 
-// Limites de logins falhados (docs/security/controls.md). Só contam as
-// falhas: quem acerta na palavra-passe nunca é travado por quem partilha o
-// mesmo IP. A chave da conta é o e-mail normalizado, exista ou não, para o
-// bloqueio não revelar que contas existem.
+// Limits of failed logins (docs/security/controls.md). Only failures count:
+// whoever gets the password right is never blocked by someone sharing the
+// same IP. The account key is the normalized e-mail, whether it exists or
+// not, so that the block does not reveal which accounts exist.
 const (
 	failuresPerAccount = 5
 	accountWindow      = 15 * time.Minute
@@ -26,7 +26,7 @@ const (
 	ipWindow           = time.Minute
 )
 
-// Service tem os casos de uso da sessão.
+// Service has the use cases of the session.
 type Service struct {
 	users  Users
 	store  SessionStore
@@ -38,7 +38,7 @@ type Service struct {
 	ipFailures      *ratelimit.Keyed
 }
 
-// NewService cria o serviço.
+// NewService creates the service.
 func NewService(u Users, store SessionStore, tokens Tokens, log *slog.Logger) *Service {
 	return &Service{
 		users:           u,
@@ -51,12 +51,15 @@ func NewService(u Users, store SessionStore, tokens Tokens, log *slog.Logger) *S
 	}
 }
 
-// Login verifica as credenciais e abre uma sessão nova (uma família nova de
-// refresh tokens).
+// Login checks the credentials and opens a new session (a new family of
+// refresh tokens). A failed login goes to the audit log, with the IP and the
+// account of the e-mail if it exists; a login blocked by the limits does
+// not (only to the log), so that a flood of attempts cannot fill the audit
+// log.
 func (s *Service) Login(ctx context.Context, email, password, ip string) (Session, error) {
 	account := users.NormalizeEmail(email)
 	if s.accountFailures.Exhausted(account) || s.ipFailures.Exhausted(ip) {
-		s.log.WarnContext(ctx, "login recusado: demasiadas tentativas falhadas", "ip", ip)
+		s.log.WarnContext(ctx, "login refused: too many failed attempts", "ip", ip)
 		return Session{}, ErrTooManyAttempts
 	}
 
@@ -64,8 +67,16 @@ func (s *Service) Login(ctx context.Context, email, password, ip string) (Sessio
 	if errors.Is(err, users.ErrInvalidCredentials) {
 		s.accountFailures.Allow(account)
 		s.ipFailures.Allow(ip)
-		// Não se regista o e-mail: pode ser uma palavra-passe escrita no campo errado.
-		s.log.WarnContext(ctx, "login falhado", "ip", ip)
+		// The e-mail is never recorded: it may be a password typed in the
+		// wrong field.
+		s.log.WarnContext(ctx, "failed login", "ip", ip)
+		accountID, err := s.users.AccountID(ctx, email)
+		if err != nil {
+			return Session{}, err
+		}
+		if err := s.store.FailedLogin(ctx, accountID); err != nil {
+			return Session{}, err
+		}
 		return Session{}, ErrInvalidCredentials
 	}
 	if err != nil {
@@ -76,14 +87,14 @@ func (s *Service) Login(ctx context.Context, email, password, ip string) (Sessio
 	now := s.now()
 	refresh := NewRefreshToken()
 	if err := s.store.Create(ctx, u.ID, uuid.New(), refresh.Hash, now.Add(RefreshTokenTTL)); err != nil {
-		return Session{}, fmt.Errorf("gravar a sessão: %w", err)
+		return Session{}, fmt.Errorf("save the session: %w", err)
 	}
 	s.log.InfoContext(ctx, "login", "user_id", u.ID)
 	return s.session(u, refresh, now)
 }
 
-// Refresh roda o refresh token e emite um access token novo. Um token já
-// usado revoga a sessão inteira.
+// Refresh rotates the refresh token and issues a new access token. A token
+// already used revokes the whole session.
 func (s *Service) Refresh(ctx context.Context, plain string) (Session, error) {
 	if plain == "" {
 		return Session{}, ErrSessionInvalid
@@ -92,7 +103,7 @@ func (s *Service) Refresh(ctx context.Context, plain string) (Session, error) {
 	next := NewRefreshToken()
 	userID, familyID, err := s.store.Rotate(ctx, HashRefresh(plain), next.Hash, now, now.Add(RefreshTokenTTL))
 	if errors.Is(err, ErrRefreshReused) {
-		s.log.WarnContext(ctx, "refresh token reutilizado: sessão revogada", "user_id", userID, "family_id", familyID)
+		s.log.WarnContext(ctx, "refresh token reused: session revoked", "user_id", userID, "family_id", familyID)
 		return Session{}, ErrRefreshReused
 	}
 	if err != nil {
@@ -101,7 +112,7 @@ func (s *Service) Refresh(ctx context.Context, plain string) (Session, error) {
 
 	u, err := s.users.GetActive(ctx, userID)
 	if errors.Is(err, users.ErrNotFound) {
-		// Desativado (ou apagado) depois do login: a sessão acaba aqui.
+		// Deactivated (or deleted) after the login: the session ends here.
 		if err := s.store.RevokeFamily(ctx, familyID); err != nil {
 			return Session{}, err
 		}
@@ -113,7 +124,8 @@ func (s *Service) Refresh(ctx context.Context, plain string) (Session, error) {
 	return s.session(u, next, now)
 }
 
-// Logout revoga a sessão do refresh token. Sem token, não faz nada.
+// Logout revokes the session of the refresh token. Without a token, it does
+// nothing.
 func (s *Service) Logout(ctx context.Context, plain string) error {
 	if plain == "" {
 		return nil
@@ -121,7 +133,7 @@ func (s *Service) Logout(ctx context.Context, plain string) error {
 	return s.store.RevokeFamilyOf(ctx, HashRefresh(plain))
 }
 
-// Me devolve o utilizador da sessão atual.
+// Me returns the user of the current session.
 func (s *Service) Me(ctx context.Context, p identity.Principal) (users.User, error) {
 	u, err := s.users.GetActive(ctx, p.UserID)
 	if errors.Is(err, users.ErrNotFound) {
@@ -130,7 +142,7 @@ func (s *Service) Me(ctx context.Context, p identity.Principal) (users.User, err
 	return u, err
 }
 
-// Verify verifica um access token (usado pelo middleware).
+// Verify checks an access token (used by the middleware).
 func (s *Service) Verify(token string) (identity.Principal, error) {
 	return s.tokens.Verify(token, s.now())
 }
@@ -138,7 +150,7 @@ func (s *Service) Verify(token string) (identity.Principal, error) {
 func (s *Service) session(u users.User, refresh RefreshToken, now time.Time) (Session, error) {
 	access, err := s.tokens.Issue(identity.Principal{UserID: u.ID, Role: u.Role}, now)
 	if err != nil {
-		return Session{}, fmt.Errorf("emitir o access token: %w", err)
+		return Session{}, fmt.Errorf("issue the access token: %w", err)
 	}
 	return Session{AccessToken: access, ExpiresIn: AccessTokenTTL, User: u, Refresh: refresh}, nil
 }

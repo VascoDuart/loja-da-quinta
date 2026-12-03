@@ -129,7 +129,7 @@ var publicOperations = []string{"getHealth", "getReadiness", "login", "refreshSe
 // jobOperations são as únicas operações que se abrem com o token dos jobs em
 // vez de uma sessão. Como as públicas, acrescentar uma obriga a mudar este
 // teste.
-var jobOperations = []string{"runStockAlerts"}
+var jobOperations = []string{"runStockAlerts", "runAuditIpCleanup"}
 
 // listed compara sem maiúsculas: a spec embebida pelo oapi-codegen
 // capitaliza os operationId.

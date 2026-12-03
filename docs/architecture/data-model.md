@@ -35,13 +35,13 @@ erDiagram
     }
     audit_log {
         bigint id PK
-        uuid actor_id FK "null"
-        text action
-        text entity
-        text entity_id
-        jsonb metadata
-        inet ip
         timestamptz created_at
+        uuid actor_id FK "null"
+        text action "entidade.verbo"
+        text entity
+        text entity_id "null"
+        inet ip "null ao fim de 90 dias"
+        jsonb metadata "objeto"
     }
     categories {
         uuid id PK
@@ -163,14 +163,14 @@ erDiagram
 - **Nada do catálogo se apaga com histórico:** `products.category_id` e `stock_lots.product_id` são `ON DELETE RESTRICT`, e as vendas vão apontar para os produtos da mesma forma. Apagar um produto com lotes dá `409`; o produto desativa-se. Os lotes também não se apagam: cada um tem pelo menos o movimento de entrada, que aponta para ele com `RESTRICT`.
 - **E-mail guardado em minúsculas** (`CHECK (email = lower(email))`) em vez de `citext`: o papel `migrator` não pode instalar extensões na Neon, e a API normaliza o e-mail antes de o procurar.
 - **Enums como `text` com `CHECK`**, em vez de tipos `ENUM` do PostgreSQL, para facilitar migrações.
-- **Auditoria só de acrescento:** o papel `app` tem apenas `INSERT` e `SELECT` em `audit_log`.
+- **Auditoria só de acrescento** ([ADR-0017](../adr/0017-auditoria-na-transacao-de-cada-alteracao.md)): o papel `app` tem apenas `INSERT` e `SELECT` em `audit_log`, e um trigger recusa `UPDATE`, `DELETE` e `TRUNCATE` a toda a gente, incluindo o dono. A única exceção é tirar o IP a uma linha com mais de 90 dias (RNF-13), que só a função `audit_clear_old_ips()` faz: é `SECURITY DEFINER`, do `migrator`, sem argumentos, e só o `app` a pode executar. Cada evento é gravado pelo store do módulo na transação da própria alteração. Numa edição, `metadata.changes` tem os campos que mudaram (`from` e `to`). Índices: `(created_at, id)` para a lista, `(actor_id, created_at)` e `(entity, entity_id, created_at)` para os filtros, e um parcial `(created_at) WHERE ip IS NOT NULL` para o job.
 
 ## Papéis PostgreSQL
 
 | Papel | Permissões | Usado por |
 |---|---|---|
 | `migrator` | DDL no schema da app | Workflow de deploy (goose) |
-| `app` | DML nas tabelas da app; só `INSERT`/`SELECT` em `stock_movements` e `audit_log` | API |
+| `app` | DML nas tabelas da app; só `INSERT`/`SELECT` em `stock_movements` e `audit_log`; `EXECUTE` em `audit_clear_old_ips()` | API |
 | `readonly` | `SELECT` | DBeaver e diagnóstico |
 
 Localmente, os papéis são criados por [`infra/postgres/init-roles.sh`](../../infra/postgres/init-roles.sh). As tabelas ficam no schema `loja`, cujo dono é o `migrator`.

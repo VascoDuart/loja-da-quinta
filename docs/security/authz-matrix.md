@@ -27,13 +27,13 @@ O valor por omissão da spec é `bearerAuth: []`, que não deixa ninguém entrar
 | `GET /reports/*` | 401 | 403 | ✓ |
 | `GET` · `POST /users` · `PATCH /users/{id}` | 401 | 403 | ✓ |
 | `GET /audit` | 401 | 403 | ✓ |
-| `POST /jobs/stock-alerts` | 401 | 401 | 401 |
+| `POST /jobs/stock-alerts` · `POST /jobs/audit-ip-cleanup` | 401 | 401 | 401 |
 
 **401** quando não há sessão; **403** quando há sessão mas o papel não chega.
 
 ## Jobs agendados
 
-`POST /jobs/stock-alerts` não é de nenhum utilizador: só aceita o token dos jobs no cabeçalho `X-Job-Token` (esquema `jobToken` da spec, [ADR-0015](../adr/0015-alertas-diarios-por-agendamento-externo.md)). Uma sessão, mesmo de gestor, recebe `401`; e o token não abre mais nenhum endpoint. A comparação é em tempo constante e, sem `JOBS_TOKEN` configurado, ninguém entra. Como nas públicas, a operação tem de estar numa lista do teste (`jobOperations`) e declarar só esse esquema, sem papéis.
+`POST /jobs/stock-alerts` e `POST /jobs/audit-ip-cleanup` (os IPs da auditoria com mais de 90 dias, [ADR-0017](../adr/0017-auditoria-na-transacao-de-cada-alteracao.md)) não são de nenhum utilizador: só aceita o token dos jobs no cabeçalho `X-Job-Token` (esquema `jobToken` da spec, [ADR-0015](../adr/0015-alertas-diarios-por-agendamento-externo.md)). Uma sessão, mesmo de gestor, recebe `401`; e o token não abre mais nenhum endpoint além dos jobs. A comparação é em tempo constante e, sem `JOBS_TOKEN` configurado, ninguém entra. Como nas públicas, a operação tem de estar numa lista do teste (`jobOperations`) e declarar só esse esquema, sem papéis.
 
 ## Notas por endpoint
 
@@ -46,6 +46,8 @@ Regras de `/users` além do papel: não há `DELETE` (um utilizador fica no hist
 `GET /stock` (a consulta por produto e por lote) é para o funcionário e o gestor, e o serviço `inventory` volta a verificar o papel. Mostra quantidades e o limiar de stock baixo, que nunca saem no catálogo público.
 
 `GET /reports/sales` (relatórios de vendas) é só para o gestor, e o serviço `sales` volta a verificar o papel. Só lê.
+
+`GET /audit` (a auditoria) é só para o gestor, e o serviço `audit` volta a verificar o papel. Só lê; ninguém edita nem apaga eventos pela API.
 
 `GET /public/catalog` é público e igual para toda a gente: só devolve produtos ativos e visíveis no catálogo (`isPublic`), com os campos do DTO `CatalogItem` (nome, categoria, unidade, preço por unidade, época, imagem e disponibilidade). Nunca devolve quantidades, IVA, limiar de stock, estado "ativo" nem datas, mesmo a um gestor autenticado: o backoffice usa `GET /products`. A disponibilidade vem do stock real (só os lotes dentro da validade): sem stock, o produto aparece esgotado. A resposta tem `Cache-Control: public, max-age=60`.
 

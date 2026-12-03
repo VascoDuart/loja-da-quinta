@@ -1,4 +1,5 @@
--- Queries do módulo users. Só este módulo lê ou escreve a tabela users.
+-- Queries of the users module. Only this module reads or writes the users
+-- table.
 
 -- name: GetUserByEmail :one
 SELECT id, email, name, password_hash, role, active, created_at, updated_at
@@ -10,6 +11,14 @@ SELECT id, email, name, password_hash, role, active, created_at, updated_at
 FROM users
 WHERE id = $1;
 
+-- Locks the user for an edit, and gives the state before it (for the audit
+-- log).
+-- name: LockUser :one
+SELECT id, email, name, password_hash, role, active, created_at, updated_at
+FROM users
+WHERE id = $1
+FOR UPDATE;
+
 -- name: ListUsers :many
 SELECT id, email, name, password_hash, role, active, created_at, updated_at
 FROM users
@@ -20,7 +29,7 @@ INSERT INTO users (email, name, password_hash, role)
 VALUES ($1, $2, $3, $4)
 RETURNING id, email, name, password_hash, role, active, created_at, updated_at;
 
--- Os campos a NULL ficam como estão.
+-- NULL fields stay as they are.
 -- name: UpdateUser :one
 UPDATE users SET
   name          = COALESCE(sqlc.narg('name'), name),

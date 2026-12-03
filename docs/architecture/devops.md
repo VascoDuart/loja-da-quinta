@@ -83,6 +83,10 @@ Porque não há uma tarefa dentro da API: a Render adormece a API ao fim de 15 m
 
 O GitHub só corre agendamentos (e o botão *Run workflow*) a partir do branch principal, a `main`: uma alteração ao agendamento só conta depois de chegar lá. Por agora aponta para o staging. O script também se pode correr à mão.
 
+### `audit-ip-cleanup.yml`: tarefa agendada
+
+Às 03:30 UTC corre `scripts/audit-ip-cleanup.sh`, que chama `POST /api/v1/jobs/audit-ip-cleanup` com o mesmo `X-Job-Token`. A API tira o IP às linhas da auditoria com mais de 90 dias (RNF-13, ADR-0017); repetir não muda nada. Como o dos alertas, só corre a partir da `main` e aponta para o staging.
+
 ### Dependabot
 
 O Dependabot lê o `.github/dependabot.yml` **do branch principal (`main`)**, mesmo abrindo os PRs para a `dev`: uma alteração à configuração só conta depois de chegar à `main`. Antes de fazer merge de um PR dele, confirma-se na mesma a data de publicação da versão.
@@ -150,12 +154,13 @@ Gera-se com `openssl rand` ou `go run ./cmd/jwtkey` e envia-se por *pipe* (`| gh
 | `make dev-users` | Contas locais de teste |
 | `scripts/finish-issue.sh` | Fecha um issue de ponta a ponta (secção 1) |
 | `scripts/stock-alerts.sh` | Chama o job de alertas (usado pelo workflow ou à mão) |
+| `scripts/audit-ip-cleanup.sh` | Chama o job que apaga os IPs da auditoria com mais de 90 dias (usado pelo workflow ou à mão) |
 
 ## 7. O que falta para a produção (#19)
 
 - Um segundo conjunto de serviços: projeto na Vercel, serviço na Render e branch `main` na Neon, com os seus papéis e segredos.
 - Um workflow de deploy para a `main`, com os mesmos passos do staging.
 - A primeira release: PR da `dev` para a `main` (merge commit) e etiqueta `v1.0.0`.
-- Apontar o `stock-alerts.yml` para a produção.
+- Apontar o `stock-alerts.yml` e o `audit-ip-cleanup.yml` para a produção.
 
 **Em resumo:** nada chega ao staging sem passar nos testes e nos scans de segurança, e nada chegará à produção sem ter passado primeiro no staging.

@@ -1,9 +1,9 @@
--- Queries do módulo catalog. Só este módulo lê ou escreve categories,
--- products e product_images.
+-- Queries of the catalog module. Only this module reads or writes
+-- categories, products and product_images.
 --
--- As quantidades saem e entram em milésimos inteiros (low_stock_milli), como
--- o dinheiro em cêntimos (ADR-0009): nunca há vírgula flutuante entre a base
--- de dados e a API.
+-- Quantities go in and out as integer thousandths (low_stock_milli), like
+-- money in cents (ADR-0009): there is never floating point between the
+-- database and the API.
 
 -- name: ListCategories :many
 SELECT c.id, c.name, c.created_at, c.updated_at, count(p.id)::int AS product_count
@@ -15,6 +15,11 @@ ORDER BY lower(c.name);
 -- name: CreateCategory :one
 INSERT INTO categories (name) VALUES ($1)
 RETURNING id, name, created_at, updated_at;
+
+-- Locks the category for a rename or a delete, and gives its name before the
+-- change (for the audit log).
+-- name: LockCategory :one
+SELECT id, name FROM categories WHERE id = $1 FOR UPDATE;
 
 -- name: RenameCategory :one
 UPDATE categories SET name = $2 WHERE id = $1
@@ -48,8 +53,9 @@ VALUES (sqlc.arg(category_id), sqlc.arg(name), sqlc.arg(unit), sqlc.arg(price_ce
         sqlc.arg(is_public), sqlc.arg(active))
 RETURNING id;
 
--- Só grava se ninguém mudou o produto desde que o cliente o leu (If-Match):
--- sem linhas devolvidas, o produto não existe ou a versão é outra.
+-- Only writes if nobody changed the product since the client read it
+-- (If-Match): no row back means the product does not exist or the version is
+-- another one.
 -- name: UpdateProduct :one
 UPDATE products SET
   category_id   = sqlc.arg(category_id),
@@ -70,8 +76,9 @@ SELECT EXISTS (SELECT 1 FROM products WHERE id = $1);
 -- name: DeleteProduct :execrows
 DELETE FROM products WHERE id = $1;
 
--- Bloqueia o produto durante a troca da imagem: dois uploads ao mesmo tempo
--- não deixam versões misturadas.
+-- Locks the product while it changes: two image uploads at the same time do
+-- not leave mixed versions, and the state read before an edit or a delete
+-- (for the audit log) is the one that is changed.
 -- name: LockProduct :one
 SELECT id FROM products WHERE id = $1 FOR UPDATE;
 
@@ -82,17 +89,18 @@ DELETE FROM product_images WHERE product_id = $1;
 INSERT INTO product_images (product_id, size, data, width, height, sha256)
 VALUES ($1, $2, $3, $4, $5, $6);
 
--- A versão pública da imagem é o hash da versão grande: entra no URL e
--- muda sempre que a imagem muda.
+-- The public version of the image is the hash of the large version: it goes
+-- in the URL and changes whenever the image changes.
 -- name: GetProductImage :one
 SELECT i.data, i.sha256, l.sha256 AS version
 FROM product_images i
 JOIN product_images l ON l.product_id = i.product_id AND l.size = 'large'
 WHERE i.product_id = $1 AND i.size = $2;
 
--- Catálogo público: só produtos ativos e públicos, e só as colunas que o
--- público pode ver (nunca IVA, limiar de stock, ativo nem datas). O limiar
--- vem só para o serviço decidir a disponibilidade; não sai para a API.
+-- Public catalog: only active and public products, and only the columns the
+-- public may see (never VAT, low-stock threshold, active or dates). The
+-- threshold only comes for the service to decide the availability; it never
+-- goes out to the API.
 -- name: ListPublicProducts :many
 SELECT p.id, c.name AS category_name, p.name, p.unit, p.price_cents, p.season_months,
        (p.low_stock * 1000)::bigint AS low_stock_milli, i.sha256 AS image_sha256

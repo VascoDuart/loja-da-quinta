@@ -169,8 +169,8 @@ type GetProductImageRow struct {
 	Version []byte
 }
 
-// A versão pública da imagem é o hash da versão grande: entra no URL e
-// muda sempre que a imagem muda.
+// The public version of the image is the hash of the large version: it goes
+// in the URL and changes whenever the image changes.
 func (q *Queries) GetProductImage(ctx context.Context, arg GetProductImageParams) (GetProductImageRow, error) {
 	row := q.db.QueryRow(ctx, getProductImage, arg.ProductID, arg.Size)
 	var i GetProductImageRow
@@ -221,12 +221,12 @@ type ListCategoriesRow struct {
 	ProductCount int32
 }
 
-// Queries do módulo catalog. Só este módulo lê ou escreve categories,
-// products e product_images.
+// Queries of the catalog module. Only this module reads or writes
+// categories, products and product_images.
 //
-// As quantidades saem e entram em milésimos inteiros (low_stock_milli), como
-// o dinheiro em cêntimos (ADR-0009): nunca há vírgula flutuante entre a base
-// de dados e a API.
+// Quantities go in and out as integer thousandths (low_stock_milli), like
+// money in cents (ADR-0009): there is never floating point between the
+// database and the API.
 func (q *Queries) ListCategories(ctx context.Context) ([]ListCategoriesRow, error) {
 	rows, err := q.db.Query(ctx, listCategories)
 	if err != nil {
@@ -336,9 +336,10 @@ type ListPublicProductsRow struct {
 	ImageSha256   []byte
 }
 
-// Catálogo público: só produtos ativos e públicos, e só as colunas que o
-// público pode ver (nunca IVA, limiar de stock, ativo nem datas). O limiar
-// vem só para o serviço decidir a disponibilidade; não sai para a API.
+// Public catalog: only active and public products, and only the columns the
+// public may see (never VAT, low-stock threshold, active or dates). The
+// threshold only comes for the service to decide the availability; it never
+// goes out to the API.
 func (q *Queries) ListPublicProducts(ctx context.Context) ([]ListPublicProductsRow, error) {
 	rows, err := q.db.Query(ctx, listPublicProducts)
 	if err != nil {
@@ -368,12 +369,31 @@ func (q *Queries) ListPublicProducts(ctx context.Context) ([]ListPublicProductsR
 	return items, nil
 }
 
+const lockCategory = `-- name: LockCategory :one
+SELECT id, name FROM categories WHERE id = $1 FOR UPDATE
+`
+
+type LockCategoryRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// Locks the category for a rename or a delete, and gives its name before the
+// change (for the audit log).
+func (q *Queries) LockCategory(ctx context.Context, id uuid.UUID) (LockCategoryRow, error) {
+	row := q.db.QueryRow(ctx, lockCategory, id)
+	var i LockCategoryRow
+	err := row.Scan(&i.ID, &i.Name)
+	return i, err
+}
+
 const lockProduct = `-- name: LockProduct :one
 SELECT id FROM products WHERE id = $1 FOR UPDATE
 `
 
-// Bloqueia o produto durante a troca da imagem: dois uploads ao mesmo tempo
-// não deixam versões misturadas.
+// Locks the product while it changes: two image uploads at the same time do
+// not leave mixed versions, and the state read before an edit or a delete
+// (for the audit log) is the one that is changed.
 func (q *Queries) LockProduct(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, lockProduct, id)
 	var id_2 uuid.UUID
@@ -443,8 +463,9 @@ type UpdateProductParams struct {
 	ExpectedUpdatedAt time.Time
 }
 
-// Só grava se ninguém mudou o produto desde que o cliente o leu (If-Match):
-// sem linhas devolvidas, o produto não existe ou a versão é outra.
+// Only writes if nobody changed the product since the client read it
+// (If-Match): no row back means the product does not exist or the version is
+// another one.
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.CategoryID,

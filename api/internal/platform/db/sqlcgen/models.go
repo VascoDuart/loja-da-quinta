@@ -5,11 +5,23 @@
 package sqlcgen
 
 import (
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type AuditLog struct {
+	ID        int64
+	CreatedAt time.Time
+	ActorID   pgtype.UUID
+	Action    string
+	Entity    string
+	EntityID  *string
+	Ip        *netip.Addr
+	Metadata  []byte
+}
 
 type Category struct {
 	ID        uuid.UUID

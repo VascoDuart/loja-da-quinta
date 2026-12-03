@@ -52,7 +52,8 @@ FROM users
 WHERE email = $1
 `
 
-// Queries do módulo users. Só este módulo lê ou escreve a tabela users.
+// Queries of the users module. Only this module reads or writes the users
+// table.
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
 	var i User
@@ -126,6 +127,31 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 	return items, nil
 }
 
+const lockUser = `-- name: LockUser :one
+SELECT id, email, name, password_hash, role, active, created_at, updated_at
+FROM users
+WHERE id = $1
+FOR UPDATE
+`
+
+// Locks the user for an edit, and gives the state before it (for the audit
+// log).
+func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, lockUser, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Active,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE users SET
   name          = COALESCE($1, name),
@@ -144,7 +170,7 @@ type UpdateUserParams struct {
 	ID           uuid.UUID
 }
 
-// Os campos a NULL ficam como estão.
+// NULL fields stay as they are.
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, updateUser,
 		arg.Name,

@@ -8,6 +8,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './auditAction';
+export * from './auditEntity';
+export * from './auditEvent';
+export * from './auditEventMetadata';
+export * from './auditIpCleanupRun';
+export * from './auditPage';
 export * from './availability';
 export * from './catalogItem';
 export * from './category';
@@ -18,6 +24,7 @@ export * from './getProductImageSize';
 export * from './getSalesReportParams';
 export * from './health';
 export * from './healthStatus';
+export * from './listAuditEventsParams';
 export * from './listSalesParams';
 export * from './listStockLotsParams';
 export * from './loginRequest';

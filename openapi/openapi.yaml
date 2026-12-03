@@ -21,6 +21,8 @@ tags:
     description: Registo de vendas ao balcão (UC-06, ADR-0011). Não é um documento fiscal.
   - name: reports
     description: Relatórios de vendas para o gestor (UC-08)
+  - name: audit
+    description: Registo de auditoria (UC-11, ADR-0017)
 paths:
   /healthz:
     get:
@@ -897,6 +899,107 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /audit:
+    get:
+      tags: [audit]
+      operationId: listAuditEvents
+      summary: Pesquisa o registo de auditoria
+      description: |
+        Os eventos de um período (dias de Lisboa, from e to incluídos, por
+        omissão os últimos 7 dias, até 366 dias), do mais recente para o mais
+        antigo, com filtros opcionais por utilizador e por entidade (UC-11,
+        RF-17). Uma página de cada vez: o nextBefore da resposta, passado em
+        before, dá a página seguinte. O IP só existe nos primeiros 90 dias
+        (RNF-13).
+      security:
+        - bearerAuth: [gestor]
+      parameters:
+        - name: actorId
+          in: query
+          required: false
+          description: Só os eventos deste utilizador.
+          schema:
+            type: string
+            format: uuid
+        - name: entity
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AuditEntity"
+        - name: entityId
+          in: query
+          required: false
+          description: Só os eventos deste registo (por exemplo o id de um produto). Exige entity.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: from
+          in: query
+          required: false
+          description: Primeiro dia (Lisboa, AAAA-MM-DD). Por omissão, 6 dias antes de to.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Último dia (Lisboa, AAAA-MM-DD), incluído. Por omissão, hoje.
+          schema:
+            type: string
+            format: date
+        - name: before
+          in: query
+          required: false
+          description: O nextBefore da página anterior.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Uma página de eventos (pode estar vazia)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPage"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /jobs/audit-ip-cleanup:
+    post:
+      tags: [audit]
+      operationId: runAuditIpCleanup
+      summary: Apaga os IPs da auditoria com mais de 90 dias (chamado pelo agendamento)
+      description: |
+        Sem sessão de utilizador: só aceita o token dos jobs, no cabeçalho
+        X-Job-Token (ADR-0015). Tira o IP das linhas da auditoria com mais de
+        90 dias (RNF-13) e não mexe em mais nada. É seguro repetir: a segunda
+        chamada não encontra nada para limpar.
+      security:
+        - jobToken: []
+      responses:
+        "200":
+          description: Quantas linhas ficaram sem IP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditIpCleanupRun"
+        "401":
+          $ref: "#/components/responses/Problem"
   /jobs/stock-alerts:
     post:
       tags: [inventory]
@@ -1546,6 +1649,81 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StockProduct"
+    AuditEntity:
+      type: string
+      description: O tipo de registo a que um evento se refere.
+      enum: [session, user, category, product, product_image, stock_lot, sale, audit_log]
+    AuditAction:
+      type: string
+      enum:
+        - session.login
+        - session.login_failed
+        - session.logout
+        - session.refresh_reused
+        - user.created
+        - user.updated
+        - category.created
+        - category.renamed
+        - category.deleted
+        - product.created
+        - product.updated
+        - product.deleted
+        - product_image.replaced
+        - product_image.deleted
+        - stock_lot.created
+        - stock_lot.adjusted
+        - sale.created
+        - sale.voided
+        - audit_log.ips_cleared
+    AuditEvent:
+      type: object
+      required: [id, createdAt, action, entity, metadata]
+      properties:
+        id:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        actorId:
+          type: string
+          format: uuid
+          description: Quem fez. Não existe num login falhado nem nas contas criadas na linha de comandos.
+        action:
+          $ref: "#/components/schemas/AuditAction"
+        entity:
+          $ref: "#/components/schemas/AuditEntity"
+        entityId:
+          type: string
+        ip:
+          type: string
+          description: IP de onde veio o pedido. Apagado ao fim de 90 dias.
+        metadata:
+          type: object
+          additionalProperties: true
+          description: |
+            Os dados do evento. Numa edição, changes tem os campos que mudaram,
+            cada um com from e to. Nunca tem palavras-passe nem tokens.
+    AuditPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        nextBefore:
+          type: integer
+          format: int64
+          description: Só quando há mais eventos. Passa-se em before para a página seguinte.
+    AuditIpCleanupRun:
+      type: object
+      required: [cleared]
+      properties:
+        cleared:
+          type: integer
+          format: int64
+          description: Linhas que ficaram sem IP nesta chamada.
     StockAlertsRun:
       type: object
       required: [status, day, lowStockCount, expiringCount, expiredCount]
