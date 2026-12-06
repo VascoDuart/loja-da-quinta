@@ -41,6 +41,26 @@ import type { ErrorType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -102,25 +122,11 @@ export const getLoginUrl = () => {
  */
 export const login = async (loginRequest: LoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<loginResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<loginResponse>(getLoginUrl(),
+  return apiFetch<loginResponse>(getLoginUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(loginRequest)
   }
 );}
@@ -164,6 +170,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationVariables = {data: LoginRequest}
 
     /**
+ * Devolve o access token (15 min) no corpo e o refresh token (7 dias) num
+ * cookie HttpOnly. O erro é sempre o mesmo para e-mail desconhecido,
+ * palavra-passe errada ou conta desativada.
  * @summary Inicia sessão com e-mail e palavra-passe
  */
 export const useLogin = <TError = ErrorType<ProblemResponse>,
@@ -264,6 +273,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Roda o refresh token: o antigo deixa de valer e chega um novo no
+ * cookie. Se aparecer um refresh já usado, a família inteira é revogada
+ * (deteção de reutilização) e a sessão termina.
  * @summary Renova a sessão com o refresh token do cookie
  */
 export const useRefreshSession = <TError = ErrorType<ProblemResponse | SessionEndedResponse>,
@@ -357,6 +369,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Revoga a família do refresh token e apaga o cookie. Responde 204 mesmo sem sessão.
  * @summary Termina a sessão
  */
 export const useLogout = <TError = ErrorType<ProblemResponse>,
@@ -448,6 +461,7 @@ export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
 export type GetMeQueryError = ErrorType<ProblemResponse>
 
 
+/** @summary Utilizador da sessão atual */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<ProblemResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -458,6 +472,7 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Err
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Utilizador da sessão atual */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -468,14 +483,12 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Err
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Utilizador da sessão atual */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Utilizador da sessão atual
- */
-
+/** @summary Utilizador da sessão atual */
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

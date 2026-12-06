@@ -41,6 +41,26 @@ import type { ErrorType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -151,6 +171,12 @@ export type ListSalesQueryResult = NonNullable<Awaited<ReturnType<typeof listSal
 export type ListSalesQueryError = ErrorType<ProblemResponse>
 
 
+/**
+ * As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+ * recente para a mais antiga, com as linhas, concluídas e anuladas. É
+ * aqui que o gestor encontra a venda a anular (UC-07).
+ * @summary Lista as vendas de um dia
+ */
 export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
  params: undefined |  ListSalesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -161,6 +187,12 @@ export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TErr
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+ * recente para a mais antiga, com as linhas, concluídas e anuladas. É
+ * aqui que o gestor encontra a venda a anular (UC-07).
+ * @summary Lista as vendas de um dia
+ */
 export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
  params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -171,14 +203,22 @@ export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TErr
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+ * recente para a mais antiga, com as linhas, concluídas e anuladas. É
+ * aqui que o gestor encontra a venda a anular (UC-07).
+ * @summary Lista as vendas de um dia
+ */
 export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
  params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * As vendas registadas num dia de Lisboa (por omissão, hoje), da mais
+ * recente para a mais antiga, com as linhas, concluídas e anuladas. É
+ * aqui que o gestor encontra a venda a anular (UC-07).
  * @summary Lista as vendas de um dia
  */
-
 export function useListSales<TData = Awaited<ReturnType<typeof listSales>>, TError = ErrorType<ProblemResponse>>(
  params?: ListSalesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -264,25 +304,11 @@ export const getCreateSaleUrl = () => {
  */
 export const createSale = async (saleInput: SaleInput, options?: Parameters<typeof apiFetch>[1]): Promise<createSaleResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<createSaleResponse>(getCreateSaleUrl(),
+  return apiFetch<createSaleResponse>(getCreateSaleUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saleInput)
   }
 );}
@@ -326,6 +352,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateSaleMutationVariables = {data: SaleInput}
 
     /**
+ * O preço e o IVA de cada linha vêm sempre do catálogo (os preços já
+ * incluem IVA); o cliente só envia o produto e a quantidade, em
+ * milésimos da unidade. Cada linha é arredondada ao cêntimo (meio para
+ * cima) e o total é a soma das linhas (ADR-0009). Linhas do mesmo
+ * produto juntam-se numa só. Numa só transação, os lotes dentro da
+ * validade de cada produto são bloqueados pela ordem da validade (FEFO,
+ * ADR-0010), o stock é abatido e a venda, as linhas e os movimentos são
+ * gravados. Sem stock que chegue de algum produto, responde 409 com o
+ * produto e o que há, e não grava nada. A mesma Idempotency-Key (por
+ * utilizador) nunca grava duas vendas: com o mesmo pedido devolve a
+ * venda já gravada (200); com outro pedido responde 422.
  * @summary Regista uma venda ao balcão
  */
 export const useCreateSale = <TError = ErrorType<ProblemResponse>,
@@ -401,25 +438,11 @@ export const getVoidSaleUrl = (id: string,) => {
 export const voidSale = async (id: string,
     voidSaleInput: VoidSaleInput, options?: Parameters<typeof apiFetch>[1]): Promise<voidSaleResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<voidSaleResponse>(getVoidSaleUrl(id),
+  return apiFetch<voidSaleResponse>(getVoidSaleUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(voidSaleInput)
   }
 );}
@@ -463,6 +486,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type VoidSaleMutationVariables = {id: string;data: VoidSaleInput}
 
     /**
+ * Só o gestor, com motivo (UC-07, RF-10). Numa só transação, a venda é
+ * bloqueada, cada quantidade volta ao lote de onde saiu (um movimento
+ * anulacao por lote, com o motivo, mesmo que o lote já esteja fora de
+ * validade; ADR-0010) e a venda fica anulada. Uma venda só se anula uma
+ * vez: a segunda tentativa responde 409 e não mexe no stock.
  * @summary Anula uma venda
  */
 export const useVoidSale = <TError = ErrorType<ProblemResponse>,

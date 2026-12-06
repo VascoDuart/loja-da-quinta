@@ -155,6 +155,17 @@ export type GetSalesReportQueryResult = NonNullable<Awaited<ReturnType<typeof ge
 export type GetSalesReportQueryError = ErrorType<ProblemResponse>
 
 
+/**
+ * Totais, vendas por dia, semana ou mês, totais por método de pagamento e
+ * os produtos que mais venderam (RF-13). Contam só as vendas concluídas
+ * (as anuladas ficam de fora) e os dias são os de Lisboa. O intervalo vai
+ * de from a to, ambos incluídos, até 731 dias. A série traz todos os
+ * períodos do intervalo, também os que não têm vendas; nas semanas
+ * (que começam à segunda) e nos meses cortados pelo intervalo só contam
+ * os dias pedidos. Os produtos vêm ordenados pelo valor vendido, porque
+ * quantidades em unidades diferentes não se comparam.
+ * @summary Relatório de vendas de um intervalo
+ */
 export function useGetSalesReport<TData = Awaited<ReturnType<typeof getSalesReport>>, TError = ErrorType<ProblemResponse>>(
  params: GetSalesReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesReport>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -165,6 +176,17 @@ export function useGetSalesReport<TData = Awaited<ReturnType<typeof getSalesRepo
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Totais, vendas por dia, semana ou mês, totais por método de pagamento e
+ * os produtos que mais venderam (RF-13). Contam só as vendas concluídas
+ * (as anuladas ficam de fora) e os dias são os de Lisboa. O intervalo vai
+ * de from a to, ambos incluídos, até 731 dias. A série traz todos os
+ * períodos do intervalo, também os que não têm vendas; nas semanas
+ * (que começam à segunda) e nos meses cortados pelo intervalo só contam
+ * os dias pedidos. Os produtos vêm ordenados pelo valor vendido, porque
+ * quantidades em unidades diferentes não se comparam.
+ * @summary Relatório de vendas de um intervalo
+ */
 export function useGetSalesReport<TData = Awaited<ReturnType<typeof getSalesReport>>, TError = ErrorType<ProblemResponse>>(
  params: GetSalesReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesReport>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -175,14 +197,32 @@ export function useGetSalesReport<TData = Awaited<ReturnType<typeof getSalesRepo
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Totais, vendas por dia, semana ou mês, totais por método de pagamento e
+ * os produtos que mais venderam (RF-13). Contam só as vendas concluídas
+ * (as anuladas ficam de fora) e os dias são os de Lisboa. O intervalo vai
+ * de from a to, ambos incluídos, até 731 dias. A série traz todos os
+ * períodos do intervalo, também os que não têm vendas; nas semanas
+ * (que começam à segunda) e nos meses cortados pelo intervalo só contam
+ * os dias pedidos. Os produtos vêm ordenados pelo valor vendido, porque
+ * quantidades em unidades diferentes não se comparam.
+ * @summary Relatório de vendas de um intervalo
+ */
 export function useGetSalesReport<TData = Awaited<ReturnType<typeof getSalesReport>>, TError = ErrorType<ProblemResponse>>(
  params: GetSalesReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesReport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Totais, vendas por dia, semana ou mês, totais por método de pagamento e
+ * os produtos que mais venderam (RF-13). Contam só as vendas concluídas
+ * (as anuladas ficam de fora) e os dias são os de Lisboa. O intervalo vai
+ * de from a to, ambos incluídos, até 731 dias. A série traz todos os
+ * períodos do intervalo, também os que não têm vendas; nas semanas
+ * (que começam à segunda) e nos meses cortados pelo intervalo só contam
+ * os dias pedidos. Os produtos vêm ordenados pelo valor vendido, porque
+ * quantidades em unidades diferentes não se comparam.
  * @summary Relatório de vendas de um intervalo
  */
-
 export function useGetSalesReport<TData = Awaited<ReturnType<typeof getSalesReport>>, TError = ErrorType<ProblemResponse>>(
  params: GetSalesReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesReport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

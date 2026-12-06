@@ -45,6 +45,26 @@ import type { ErrorType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -140,6 +160,7 @@ export type ListCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof li
 export type ListCategoriesQueryError = ErrorType<ProblemResponse>
 
 
+/** @summary Lista as categorias, com o número de produtos de cada uma */
 export function useListCategories<TData = Awaited<ReturnType<typeof listCategories>>, TError = ErrorType<ProblemResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -150,6 +171,7 @@ export function useListCategories<TData = Awaited<ReturnType<typeof listCategori
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Lista as categorias, com o número de produtos de cada uma */
 export function useListCategories<TData = Awaited<ReturnType<typeof listCategories>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -160,14 +182,12 @@ export function useListCategories<TData = Awaited<ReturnType<typeof listCategori
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Lista as categorias, com o número de produtos de cada uma */
 export function useListCategories<TData = Awaited<ReturnType<typeof listCategories>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Lista as categorias, com o número de produtos de cada uma
- */
-
+/** @summary Lista as categorias, com o número de produtos de cada uma */
 export function useListCategories<TData = Awaited<ReturnType<typeof listCategories>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -237,25 +257,11 @@ export const getCreateCategoryUrl = () => {
  */
 export const createCategory = async (categoryInput: CategoryInput, options?: Parameters<typeof apiFetch>[1]): Promise<createCategoryResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<createCategoryResponse>(getCreateCategoryUrl(),
+  return apiFetch<createCategoryResponse>(getCreateCategoryUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(categoryInput)
   }
 );}
@@ -298,9 +304,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCategoryMutationError = ErrorType<ProblemResponse>
     export type CreateCategoryMutationVariables = {data: CategoryInput}
 
-    /**
- * @summary Cria uma categoria
- */
+    /** @summary Cria uma categoria */
 export const useCreateCategory = <TError = ErrorType<ProblemResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCategory>>, TError,CreateCategoryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -369,25 +373,11 @@ export const getRenameCategoryUrl = (id: string,) => {
 export const renameCategory = async (id: string,
     categoryInput: CategoryInput, options?: Parameters<typeof apiFetch>[1]): Promise<renameCategoryResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<renameCategoryResponse>(getRenameCategoryUrl(id),
+  return apiFetch<renameCategoryResponse>(getRenameCategoryUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(categoryInput)
   }
 );}
@@ -430,9 +420,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RenameCategoryMutationError = ErrorType<ProblemResponse>
     export type RenameCategoryMutationVariables = {id: string;data: CategoryInput}
 
-    /**
- * @summary Muda o nome de uma categoria
- */
+    /** @summary Muda o nome de uma categoria */
 export const useRenameCategory = <TError = ErrorType<ProblemResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameCategory>>, TError,RenameCategoryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -537,9 +525,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteCategoryMutationError = ErrorType<ProblemResponse>
     export type DeleteCategoryMutationVariables = {id: string}
 
-    /**
- * @summary Apaga uma categoria sem produtos
- */
+    /** @summary Apaga uma categoria sem produtos */
 export const useDeleteCategory = <TError = ErrorType<ProblemResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,DeleteCategoryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -629,6 +615,7 @@ export type ListProductsQueryResult = NonNullable<Awaited<ReturnType<typeof list
 export type ListProductsQueryError = ErrorType<ProblemResponse>
 
 
+/** @summary Lista todos os produtos, ativos e inativos */
 export function useListProducts<TData = Awaited<ReturnType<typeof listProducts>>, TError = ErrorType<ProblemResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProducts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -639,6 +626,7 @@ export function useListProducts<TData = Awaited<ReturnType<typeof listProducts>>
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Lista todos os produtos, ativos e inativos */
 export function useListProducts<TData = Awaited<ReturnType<typeof listProducts>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProducts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -649,14 +637,12 @@ export function useListProducts<TData = Awaited<ReturnType<typeof listProducts>>
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Lista todos os produtos, ativos e inativos */
 export function useListProducts<TData = Awaited<ReturnType<typeof listProducts>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Lista todos os produtos, ativos e inativos
- */
-
+/** @summary Lista todos os produtos, ativos e inativos */
 export function useListProducts<TData = Awaited<ReturnType<typeof listProducts>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -726,25 +712,11 @@ export const getCreateProductUrl = () => {
  */
 export const createProduct = async (productInput: ProductInput, options?: Parameters<typeof apiFetch>[1]): Promise<createProductResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<createProductResponse>(getCreateProductUrl(),
+  return apiFetch<createProductResponse>(getCreateProductUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(productInput)
   }
 );}
@@ -787,9 +759,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateProductMutationError = ErrorType<ProblemResponse>
     export type CreateProductMutationVariables = {data: ProductInput}
 
-    /**
- * @summary Cria um produto
- */
+    /** @summary Cria um produto */
 export const useCreateProduct = <TError = ErrorType<ProblemResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,CreateProductMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -884,6 +854,7 @@ export type GetProductQueryResult = NonNullable<Awaited<ReturnType<typeof getPro
 export type GetProductQueryError = ErrorType<ProblemResponse>
 
 
+/** @summary Um produto, com o ETag para o editar */
 export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ProblemResponse>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -894,6 +865,7 @@ export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TE
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Um produto, com o ETag para o editar */
 export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ProblemResponse>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -904,14 +876,12 @@ export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TE
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Um produto, com o ETag para o editar */
 export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ProblemResponse>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Um produto, com o ETag para o editar
- */
-
+/** @summary Um produto, com o ETag para o editar */
 export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ProblemResponse>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -997,25 +967,11 @@ export const getUpdateProductUrl = (id: string,) => {
 export const updateProduct = async (id: string,
     productInput: ProductInput, options?: Parameters<typeof apiFetch>[1]): Promise<updateProductResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<updateProductResponse>(getUpdateProductUrl(id),
+  return apiFetch<updateProductResponse>(getUpdateProductUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(productInput)
   }
 );}
@@ -1059,6 +1015,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateProductMutationVariables = {id: string;data: ProductInput}
 
     /**
+ * Exige If-Match com a versão lida (o ETag, ou o campo version). Se
+ * outra pessoa mudou o produto entretanto, responde 412 e não grava:
+ * nenhuma alteração se perde sem aviso. A unidade de um produto que já
+ * tem lotes de stock não muda (409): as quantidades dos lotes estão
+ * nessa unidade.
  * @summary Substitui os dados de um produto
  */
 export const useUpdateProduct = <TError = ErrorType<ProblemResponse>,
@@ -1167,6 +1128,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteProductMutationVariables = {id: string}
 
     /**
+ * Um produto com stock ou vendas não se apaga (409); desativa-se.
  * @summary Apaga um produto sem histórico
  */
 export const useDeleteProduct = <TError = ErrorType<ProblemResponse>,
@@ -1241,25 +1203,11 @@ export const getPutProductImageUrl = (id: string,) => {
 export const putProductImage = async (id: string,
     putProductImageBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<putProductImageResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<putProductImageResponse>(getPutProductImageUrl(id),
+  return apiFetch<putProductImageResponse>(getPutProductImageUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
     body: putProductImageBody
   }
 );}
@@ -1303,6 +1251,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutProductImageMutationVariables = {id: string;data: Blob}
 
     /**
+ * JPEG, PNG ou WebP até 5 MB e 40 megapíxeis. O formato é verificado
+ * pelo conteúdo, nunca pelo Content-Type. A imagem é sempre
+ * reprocessada em JPEG (800 px e 160 px) e o original é descartado,
+ * com os metadados (EXIF, GPS) incluídos (ADR-0014).
  * @summary Troca a imagem do produto
  */
 export const usePutProductImage = <TError = ErrorType<ProblemResponse>,
@@ -1404,9 +1356,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteProductImageMutationError = ErrorType<ProblemResponse>
     export type DeleteProductImageMutationVariables = {id: string}
 
-    /**
- * @summary Remove a imagem do produto
- */
+    /** @summary Remove a imagem do produto */
 export const useDeleteProductImage = <TError = ErrorType<ProblemResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProductImage>>, TError,DeleteProductImageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1510,6 +1460,12 @@ export type GetProductImageQueryResult = NonNullable<Awaited<ReturnType<typeof g
 export type GetProductImageQueryError = ErrorType<ProblemResponse>
 
 
+/**
+ * O URL só funciona com a versão atual (v), que muda sempre que a
+ * imagem muda: pode ficar em cache para sempre, e as imagens não se
+ * adivinham pelo ID do produto.
+ * @summary Imagem de um produto (pública, imutável)
+ */
 export function useGetProductImage<TData = Awaited<ReturnType<typeof getProductImage>>, TError = ErrorType<ProblemResponse>>(
  id: string,
     params: GetProductImageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductImage>>, TError, TData>> & Pick<
@@ -1521,6 +1477,12 @@ export function useGetProductImage<TData = Awaited<ReturnType<typeof getProductI
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * O URL só funciona com a versão atual (v), que muda sempre que a
+ * imagem muda: pode ficar em cache para sempre, e as imagens não se
+ * adivinham pelo ID do produto.
+ * @summary Imagem de um produto (pública, imutável)
+ */
 export function useGetProductImage<TData = Awaited<ReturnType<typeof getProductImage>>, TError = ErrorType<ProblemResponse>>(
  id: string,
     params: GetProductImageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductImage>>, TError, TData>> & Pick<
@@ -1532,15 +1494,23 @@ export function useGetProductImage<TData = Awaited<ReturnType<typeof getProductI
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * O URL só funciona com a versão atual (v), que muda sempre que a
+ * imagem muda: pode ficar em cache para sempre, e as imagens não se
+ * adivinham pelo ID do produto.
+ * @summary Imagem de um produto (pública, imutável)
+ */
 export function useGetProductImage<TData = Awaited<ReturnType<typeof getProductImage>>, TError = ErrorType<ProblemResponse>>(
  id: string,
     params: GetProductImageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductImage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * O URL só funciona com a versão atual (v), que muda sempre que a
+ * imagem muda: pode ficar em cache para sempre, e as imagens não se
+ * adivinham pelo ID do produto.
  * @summary Imagem de um produto (pública, imutável)
  */
-
 export function useGetProductImage<TData = Awaited<ReturnType<typeof getProductImage>>, TError = ErrorType<ProblemResponse>>(
  id: string,
     params: GetProductImageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductImage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -1630,6 +1600,13 @@ export type GetPublicCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetPublicCatalogQueryError = ErrorType<unknown>
 
 
+/**
+ * Os produtos ativos e visíveis no catálogo, por categoria e nome.
+ * Devolve só o que uma pessoa precisa para escolher: nunca quantidades
+ * exatas, IVA, limiar de stock nem datas internas. A resposta pode
+ * ficar 60 s em cache (Cache-Control).
+ * @summary Catálogo público (sem sessão)
+ */
 export function useGetPublicCatalog<TData = Awaited<ReturnType<typeof getPublicCatalog>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1640,6 +1617,13 @@ export function useGetPublicCatalog<TData = Awaited<ReturnType<typeof getPublicC
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os produtos ativos e visíveis no catálogo, por categoria e nome.
+ * Devolve só o que uma pessoa precisa para escolher: nunca quantidades
+ * exatas, IVA, limiar de stock nem datas internas. A resposta pode
+ * ficar 60 s em cache (Cache-Control).
+ * @summary Catálogo público (sem sessão)
+ */
 export function useGetPublicCatalog<TData = Awaited<ReturnType<typeof getPublicCatalog>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1650,14 +1634,24 @@ export function useGetPublicCatalog<TData = Awaited<ReturnType<typeof getPublicC
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os produtos ativos e visíveis no catálogo, por categoria e nome.
+ * Devolve só o que uma pessoa precisa para escolher: nunca quantidades
+ * exatas, IVA, limiar de stock nem datas internas. A resposta pode
+ * ficar 60 s em cache (Cache-Control).
+ * @summary Catálogo público (sem sessão)
+ */
 export function useGetPublicCatalog<TData = Awaited<ReturnType<typeof getPublicCatalog>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Os produtos ativos e visíveis no catálogo, por categoria e nome.
+ * Devolve só o que uma pessoa precisa para escolher: nunca quantidades
+ * exatas, IVA, limiar de stock nem datas internas. A resposta pode
+ * ficar 60 s em cache (Cache-Control).
  * @summary Catálogo público (sem sessão)
  */
-
 export function useGetPublicCatalog<TData = Awaited<ReturnType<typeof getPublicCatalog>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

@@ -158,6 +158,15 @@ export type ListAuditEventsQueryResult = NonNullable<Awaited<ReturnType<typeof l
 export type ListAuditEventsQueryError = ErrorType<ProblemResponse>
 
 
+/**
+ * Os eventos de um período (dias de Lisboa, from e to incluídos, por
+ * omissão os últimos 7 dias, até 366 dias), do mais recente para o mais
+ * antigo, com filtros opcionais por utilizador e por entidade (UC-11,
+ * RF-17). Uma página de cada vez: o nextBefore da resposta, passado em
+ * before, dá a página seguinte. O IP só existe nos primeiros 90 dias
+ * (RNF-13).
+ * @summary Pesquisa o registo de auditoria
+ */
 export function useListAuditEvents<TData = Awaited<ReturnType<typeof listAuditEvents>>, TError = ErrorType<ProblemResponse>>(
  params: undefined |  ListAuditEventsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditEvents>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -168,6 +177,15 @@ export function useListAuditEvents<TData = Awaited<ReturnType<typeof listAuditEv
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os eventos de um período (dias de Lisboa, from e to incluídos, por
+ * omissão os últimos 7 dias, até 366 dias), do mais recente para o mais
+ * antigo, com filtros opcionais por utilizador e por entidade (UC-11,
+ * RF-17). Uma página de cada vez: o nextBefore da resposta, passado em
+ * before, dá a página seguinte. O IP só existe nos primeiros 90 dias
+ * (RNF-13).
+ * @summary Pesquisa o registo de auditoria
+ */
 export function useListAuditEvents<TData = Awaited<ReturnType<typeof listAuditEvents>>, TError = ErrorType<ProblemResponse>>(
  params?: ListAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditEvents>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -178,14 +196,28 @@ export function useListAuditEvents<TData = Awaited<ReturnType<typeof listAuditEv
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os eventos de um período (dias de Lisboa, from e to incluídos, por
+ * omissão os últimos 7 dias, até 366 dias), do mais recente para o mais
+ * antigo, com filtros opcionais por utilizador e por entidade (UC-11,
+ * RF-17). Uma página de cada vez: o nextBefore da resposta, passado em
+ * before, dá a página seguinte. O IP só existe nos primeiros 90 dias
+ * (RNF-13).
+ * @summary Pesquisa o registo de auditoria
+ */
 export function useListAuditEvents<TData = Awaited<ReturnType<typeof listAuditEvents>>, TError = ErrorType<ProblemResponse>>(
  params?: ListAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditEvents>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Os eventos de um período (dias de Lisboa, from e to incluídos, por
+ * omissão os últimos 7 dias, até 366 dias), do mais recente para o mais
+ * antigo, com filtros opcionais por utilizador e por entidade (UC-11,
+ * RF-17). Uma página de cada vez: o nextBefore da resposta, passado em
+ * before, dá a página seguinte. O IP só existe nos primeiros 90 dias
+ * (RNF-13).
  * @summary Pesquisa o registo de auditoria
  */
-
 export function useListAuditEvents<TData = Awaited<ReturnType<typeof listAuditEvents>>, TError = ErrorType<ProblemResponse>>(
  params?: ListAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditEvents>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -287,6 +319,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Sem sessão de utilizador: só aceita o token dos jobs, no cabeçalho
+ * X-Job-Token (ADR-0015). Tira o IP das linhas da auditoria com mais de
+ * 90 dias (RNF-13) e não mexe em mais nada. É seguro repetir: a segunda
+ * chamada não encontra nada para limpar.
  * @summary Apaga os IPs da auditoria com mais de 90 dias (chamado pelo agendamento)
  */
 export const useRunAuditIpCleanup = <TError = ErrorType<ProblemResponse>,
