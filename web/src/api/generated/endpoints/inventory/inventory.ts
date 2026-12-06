@@ -44,6 +44,26 @@ import type { ErrorType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -156,6 +176,14 @@ export type ListStockLotsQueryResult = NonNullable<Awaited<ReturnType<typeof lis
 export type ListStockLotsQueryError = ErrorType<ProblemResponse>
 
 
+/**
+ * Os lotes do produto que ainda têm stock (também os fora de validade,
+ * para se poderem dar como quebra) ou que ainda estão dentro da
+ * validade (um lote que ficou a 0 por engano ainda se pode corrigir).
+ * Ordenados por validade, como sai o stock (FEFO), no máximo 200. A
+ * consulta do stock de todos os produtos é o GET /stock.
+ * @summary Lotes de um produto
+ */
 export function useListStockLots<TData = Awaited<ReturnType<typeof listStockLots>>, TError = ErrorType<ProblemResponse>>(
  params: ListStockLotsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStockLots>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -166,6 +194,14 @@ export function useListStockLots<TData = Awaited<ReturnType<typeof listStockLots
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os lotes do produto que ainda têm stock (também os fora de validade,
+ * para se poderem dar como quebra) ou que ainda estão dentro da
+ * validade (um lote que ficou a 0 por engano ainda se pode corrigir).
+ * Ordenados por validade, como sai o stock (FEFO), no máximo 200. A
+ * consulta do stock de todos os produtos é o GET /stock.
+ * @summary Lotes de um produto
+ */
 export function useListStockLots<TData = Awaited<ReturnType<typeof listStockLots>>, TError = ErrorType<ProblemResponse>>(
  params: ListStockLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStockLots>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -176,14 +212,26 @@ export function useListStockLots<TData = Awaited<ReturnType<typeof listStockLots
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os lotes do produto que ainda têm stock (também os fora de validade,
+ * para se poderem dar como quebra) ou que ainda estão dentro da
+ * validade (um lote que ficou a 0 por engano ainda se pode corrigir).
+ * Ordenados por validade, como sai o stock (FEFO), no máximo 200. A
+ * consulta do stock de todos os produtos é o GET /stock.
+ * @summary Lotes de um produto
+ */
 export function useListStockLots<TData = Awaited<ReturnType<typeof listStockLots>>, TError = ErrorType<ProblemResponse>>(
  params: ListStockLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStockLots>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Os lotes do produto que ainda têm stock (também os fora de validade,
+ * para se poderem dar como quebra) ou que ainda estão dentro da
+ * validade (um lote que ficou a 0 por engano ainda se pode corrigir).
+ * Ordenados por validade, como sai o stock (FEFO), no máximo 200. A
+ * consulta do stock de todos os produtos é o GET /stock.
  * @summary Lotes de um produto
  */
-
 export function useListStockLots<TData = Awaited<ReturnType<typeof listStockLots>>, TError = ErrorType<ProblemResponse>>(
  params: ListStockLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStockLots>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -260,25 +308,11 @@ export const getCreateStockLotUrl = () => {
  */
 export const createStockLot = async (stockLotInput: StockLotInput, options?: Parameters<typeof apiFetch>[1]): Promise<createStockLotResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<createStockLotResponse>(getCreateStockLotUrl(),
+  return apiFetch<createStockLotResponse>(getCreateStockLotUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(stockLotInput)
   }
 );}
@@ -322,6 +356,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateStockLotMutationVariables = {data: StockLotInput}
 
     /**
+ * Grava o lote e o movimento de entrada, com quem o registou, na mesma
+ * transação. A quantidade vem em milésimos da unidade do produto
+ * (12500 = 12,5 kg); un, molho e duzia só aceitam múltiplos de 1000. O
+ * produto tem de existir e estar ativo. A colheita não pode ser no
+ * futuro e a validade não pode ser anterior à colheita nem a hoje (hora
+ * de Lisboa). O lote guarda a unidade do produto; se ela mudar enquanto
+ * se regista, responde 409 e não grava.
  * @summary Regista uma entrada de stock (um lote)
  */
 export const useCreateStockLot = <TError = ErrorType<ProblemResponse>,
@@ -397,25 +438,11 @@ export const getCreateStockAdjustmentUrl = () => {
  */
 export const createStockAdjustment = async (stockAdjustmentInput: StockAdjustmentInput, options?: Parameters<typeof apiFetch>[1]): Promise<createStockAdjustmentResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<createStockAdjustmentResponse>(getCreateStockAdjustmentUrl(),
+  return apiFetch<createStockAdjustmentResponse>(getCreateStockAdjustmentUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(stockAdjustmentInput)
   }
 );}
@@ -459,6 +486,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateStockAdjustmentMutationVariables = {data: StockAdjustmentInput}
 
     /**
+ * Só o gestor. Um ajuste corrige o stock de um lote para mais ou para
+ * menos (a quantidade tem sinal); uma quebra tira stock (quantidade
+ * negativa). O motivo é obrigatório. Na mesma transação, bloqueia o
+ * lote, atualiza o que resta e grava o movimento, com quem o fez. O
+ * stock de um lote nunca fica negativo, nem com dois pedidos ao mesmo
+ * tempo: se não houver que chegue, responde 409 e não grava nada.
  * @summary Regista um ajuste ou uma quebra num lote
  */
 export const useCreateStockAdjustment = <TError = ErrorType<ProblemResponse>,
@@ -557,6 +590,16 @@ export type GetStockOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetStockOverviewQueryError = ErrorType<ProblemResponse>
 
 
+/**
+ * Os produtos ativos (mesmo sem stock) e os desativados que ainda têm
+ * lotes com stock, por nome. Para cada um: o stock vendável (só os lotes
+ * dentro da validade, na hora de Lisboa; um lote que expira hoje ainda
+ * conta), se está abaixo do limiar de stock baixo (só nos produtos
+ * ativos) e os lotes com stock, por ordem FEFO, cada um com o seu
+ * estado: valido, expira_em_breve (a validade é de hoje até daqui a 3
+ * dias) ou fora_de_validade (não se vende: o gestor dá-o como quebra).
+ * @summary Consulta do stock por produto e por lote
+ */
 export function useGetStockOverview<TData = Awaited<ReturnType<typeof getStockOverview>>, TError = ErrorType<ProblemResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockOverview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -567,6 +610,16 @@ export function useGetStockOverview<TData = Awaited<ReturnType<typeof getStockOv
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os produtos ativos (mesmo sem stock) e os desativados que ainda têm
+ * lotes com stock, por nome. Para cada um: o stock vendável (só os lotes
+ * dentro da validade, na hora de Lisboa; um lote que expira hoje ainda
+ * conta), se está abaixo do limiar de stock baixo (só nos produtos
+ * ativos) e os lotes com stock, por ordem FEFO, cada um com o seu
+ * estado: valido, expira_em_breve (a validade é de hoje até daqui a 3
+ * dias) ou fora_de_validade (não se vende: o gestor dá-o como quebra).
+ * @summary Consulta do stock por produto e por lote
+ */
 export function useGetStockOverview<TData = Awaited<ReturnType<typeof getStockOverview>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockOverview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -577,14 +630,30 @@ export function useGetStockOverview<TData = Awaited<ReturnType<typeof getStockOv
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Os produtos ativos (mesmo sem stock) e os desativados que ainda têm
+ * lotes com stock, por nome. Para cada um: o stock vendável (só os lotes
+ * dentro da validade, na hora de Lisboa; um lote que expira hoje ainda
+ * conta), se está abaixo do limiar de stock baixo (só nos produtos
+ * ativos) e os lotes com stock, por ordem FEFO, cada um com o seu
+ * estado: valido, expira_em_breve (a validade é de hoje até daqui a 3
+ * dias) ou fora_de_validade (não se vende: o gestor dá-o como quebra).
+ * @summary Consulta do stock por produto e por lote
+ */
 export function useGetStockOverview<TData = Awaited<ReturnType<typeof getStockOverview>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Os produtos ativos (mesmo sem stock) e os desativados que ainda têm
+ * lotes com stock, por nome. Para cada um: o stock vendável (só os lotes
+ * dentro da validade, na hora de Lisboa; um lote que expira hoje ainda
+ * conta), se está abaixo do limiar de stock baixo (só nos produtos
+ * ativos) e os lotes com stock, por ordem FEFO, cada um com o seu
+ * estado: valido, expira_em_breve (a validade é de hoje até daqui a 3
+ * dias) ou fora_de_validade (não se vende: o gestor dá-o como quebra).
  * @summary Consulta do stock por produto e por lote
  */
-
 export function useGetStockOverview<TData = Awaited<ReturnType<typeof getStockOverview>>, TError = ErrorType<ProblemResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -693,6 +762,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Sem sessão de utilizador: só aceita o token próprio dos jobs, no
+ * cabeçalho X-Job-Token (ADR-0015). A partir das 07:00 de Lisboa, envia
+ * aos gestores o stock baixo, os lotes a expirar e os fora de validade,
+ * no máximo uma vez por dia: é seguro repetir o pedido. Sem nada a
+ * avisar, não envia nem marca o dia. Se o envio falhar, responde 502 e o
+ * pedido seguinte volta a tentar.
  * @summary Envia o alerta diário de stock (chamado pelo agendamento)
  */
 export const useRunStockAlerts = <TError = ErrorType<ProblemResponse>,
