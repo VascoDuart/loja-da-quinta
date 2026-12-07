@@ -72,7 +72,7 @@ O browser só fala com a Vercel. O rewrite de `/api/*` põe a API na **mesma ori
 |---|---|---|---|---|
 | Local | máquina do programador | Vite dev server | `go run` ou Docker | PostgreSQL no `docker compose` |
 | Staging | branch `dev` | projeto `loja-da-quinta-staging` na Vercel | `loja-da-quinta-api-staging` na Render (Frankfurt) | branch `staging` da Neon (Frankfurt) |
-| Produção | branch `main` | Vercel (produção) | serviço gratuito na Render | branch principal da Neon |
+| Produção | branch `main` (releases) | projeto `loja-da-quinta` na Vercel | `loja-da-quinta-api` na Render (Frankfurt) | branch `main` da Neon |
 
 ### Staging
 
@@ -83,7 +83,7 @@ Endereço: <https://loja-da-quinta-staging.vercel.app>. Cada merge na `dev` publ
 3. **Espera pela versão**: o workflow só avança quando o `/api/v1/healthz` e a `<meta name="app-version">` do frontend mostram o commit acabado de entrar. A Vercel publica a `dev` sozinha.
 4. **E2E** com Playwright contra o staging publicado: testes de fumo, acessibilidade WCAG 2.1 AA em modo claro e escuro, cabeçalhos de segurança da Vercel e a versão publicada. Correm em desktop, tablet e telemóvel.
 
-Como chega à API certa: o `vercel.json` tem uma regra só para o domínio de staging (`has: host`), que encaminha `/api/*` para a API de staging. Qualquer outro domínio vai para a de produção.
+Como chega à API certa: o `vercel.json` tem uma regra só para o domínio de produção (`has: host`), que encaminha `/api/*` para a API de produção. Qualquer outro domínio, staging e previews incluídos, vai para a de staging ([ADR-0007](../adr/0007-mesma-origem-via-rewrite.md)).
 
 Papéis na base de dados ([infra/neon/init-roles.sql](../../infra/neon/init-roles.sql)):
 
@@ -91,7 +91,11 @@ Papéis na base de dados ([infra/neon/init-roles.sql](../../infra/neon/init-role
 |---|---|---|
 | `migrator` | o workflow, nas migrações | DDL no schema `loja` |
 | `app` | a API na Render | só DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) |
-| `readonly` | o DBeaver | só `SELECT` |
+| `readonly` | o DBeaver e o backup (`pg_dump`) | só `SELECT` |
+
+### Produção
+
+Endereço: <https://loja-da-quinta.vercel.app>. Cada release (merge da `dev` na `main`) publica-se pelo `deploy.yml`, com os mesmos passos do staging e duas diferenças: um gate que só deixa passar uma árvore que o staging já testou, e, no fim, só testes de fumo que não entram com sessão nem escrevem. O `backup.yml` guarda um dump cifrado por semana. Detalhes em [devops.md](devops.md), secção 7.
 
 Segredos no GitHub: `STAGING_MIGRATIONS_DATABASE_URL` (papel `migrator`), `RENDER_STAGING_DEPLOY_HOOK`, as palavras-passe das contas E2E (`E2E_GESTOR_PASSWORD`, `E2E_FUNCIONARIO_PASSWORD`) e `STAGING_JOBS_TOKEN`. Na Render ficam o `DATABASE_URL` da API (papel `app`), o `JWT_SIGNING_KEY` e o `JOBS_TOKEN`; para os alertas saírem por e-mail, também `RESEND_API_KEY` e `ALERTS_TO` ([ADR-0015](../adr/0015-alertas-diarios-por-agendamento-externo.md)).
 

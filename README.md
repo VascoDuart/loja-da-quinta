@@ -2,7 +2,7 @@
 
 App web para gerir a loja de uma quinta que vende produtos agrícolas: catálogo, stock por lotes com validade, vendas ao balcão em tablet, relatórios e um catálogo público.
 
-> **Estado:** arquitetura e documentação definidas; implementação a começar. Ver o [roadmap](#roadmap).
+> **Estado:** v1.0.0 em produção em <https://loja-da-quinta.vercel.app> (staging em <https://loja-da-quinta-staging.vercel.app>). Alterações no [CHANGELOG](CHANGELOG.md); próximos passos no [roadmap](#roadmap).
 
 ## O problema
 
@@ -53,7 +53,7 @@ flowchart LR
 - **Mesma origem** ([ADR-0007](docs/adr/0007-mesma-origem-via-rewrite.md)): a Vercel encaminha `/api/*` para a API, sem CORS e com cookies `SameSite=Strict`.
 - **Dinheiro em cêntimos** ([ADR-0009](docs/adr/0009-dinheiro-em-centimos.md)) e **stock por lotes com FEFO** ([ADR-0010](docs/adr/0010-stock-por-lotes-fefo.md)).
 
-**Staging:** <https://loja-da-quinta-staging.vercel.app>, publicado a cada merge na `dev` (ver [ambientes](docs/architecture/overview.md#staging)).
+**Produção:** <https://loja-da-quinta.vercel.app>, publicada em cada release (merge da `dev` na `main`). **Staging:** <https://loja-da-quinta-staging.vercel.app>, publicado a cada merge na `dev` (ver [ambientes](docs/architecture/overview.md#staging) e o [guia de DevOps](docs/architecture/devops.md)).
 
 ## Correr localmente
 
@@ -105,9 +105,9 @@ Para usar o DBeaver: ligação PostgreSQL a `localhost:5432`, base de dados `loj
 - [x] Autenticação e utilizadores (UC-01, UC-02)
 - [x] Produtos e categorias (UC-03), catálogo público (UC-10)
 - [x] Stock por lotes (UC-04, UC-05, UC-09)
-- [ ] Vendas ao balcão (UC-06, UC-07)
-- [ ] Relatórios e auditoria (UC-08, UC-11)
-- [ ] v1.0.0 em produção
+- [x] Vendas ao balcão e anulação (UC-06, UC-07)
+- [x] Relatórios de vendas e registo de auditoria (UC-08, UC-11)
+- [x] v1.0.0 em produção: deploy com gate do staging, backups cifrados semanais, ASVS nível 1, teste de carga
 - [ ] v2: contas de cliente e encomendas para levantamento
 
 ## Licença
