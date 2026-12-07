@@ -182,6 +182,7 @@ Gera-se com `openssl rand` ou `go run ./cmd/jwtkey` e envia-se por *pipe* (`| gh
 | `make dev-users` | Contas locais de teste |
 | `scripts/finish-issue.sh` | Fecha um issue de ponta a ponta (secção 1) |
 | `scripts/stock-alerts.sh` | Chama o job de alertas (usado pelo workflow ou à mão) |
+| `scripts/neon-init-roles.sh` | Cria os papéis num branch novo da Neon e guarda os URLs nos segredos do Environment, sem nenhuma palavra-passe aparecer no ecrã |
 | `scripts/restore-backup.sh` | Restaura localmente o último backup cifrado para provar que se lê (secção 7) |
 | `scripts/audit-ip-cleanup.sh` | Chama o job que apaga os IPs da auditoria com mais de 90 dias (usado pelo workflow ou à mão) |
 
