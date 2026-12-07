@@ -90,4 +90,10 @@ cd web && npx playwright test e2e/<ficheiro>.spec.ts --project=desktop        # 
 
 - **Uma variável obrigatória nova tem de estar na Render antes do merge**, senão a API recusa arrancar e o deploy falha.
 - O `JOBS_TOKEN` tem o mesmo valor que o segredo `STAGING_JOBS_TOKEN` do GitHub.
+
+## Produção
+
+<https://loja-da-quinta.vercel.app> · API `loja-da-quinta-api.onrender.com` (Render, Auto-Deploy desligado) · Neon branch `main`. O `deploy.yml` corre em cada push na `main` (release `dev` → `main` com merge commit, depois a etiqueta `vX.Y.Z`): gate (a mesma árvore passou no staging), migrações, deploy, e smoke só de leitura (testes `@prod`; nunca contas de teste nem escritas na produção). Segredos no Environment `production` (só a `main`). Backups: `backup.yml` semanal, cifrado com age, 30 dias; restauro com `scripts/restore-backup.sh`. Ver `docs/architecture/devops.md`, secção 7.
+
+- **Uma variável obrigatória nova, um segredo novo ou uma migração** têm de estar prontos nos dois ambientes: na Render de staging antes do merge na `dev` e na de produção antes da release. Um teste E2E novo que só leia e não precise de sessão leva a etiqueta `@prod`.
 - O GitHub lê o `stock-alerts.yml` (agendamento e `workflow_dispatch`) e o `dependabot.yml` da `main`: alterações a estes ficheiros só contam depois de lá chegarem. `scripts/stock-alerts.sh` também corre o job à mão.

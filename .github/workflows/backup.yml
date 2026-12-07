@@ -1,0 +1,126 @@
+name: backup
+
+# Weekly backup of the production database (RNF-12, #19).
+#
+#   1. pg_dump of the loja schema (custom format), as the readonly role;
+#   2. proves the dump restores: pg_restore into a throwaway PostgreSQL on the
+#      runner, then compares the row count of every table with production;
+#   3. encrypts it with age to the public key in BACKUP_AGE_RECIPIENT;
+#   4. keeps only the encrypted file, as an artifact, for 30 days.
+#
+# The repository is public and anyone can download its artifacts: only the
+# encrypted file leaves the runner, and the age private key is never on GitHub
+# (the owner keeps it offline). The log only shows how many tables matched,
+# never their counts. Restoring: scripts/restore-backup.sh (docs/architecture/
+# devops.md, "Backups").
+#
+# GitHub only runs the schedule (and "Run workflow") from main.
+#
+# Secret (Environment "production"): PROD_BACKUP_DATABASE_URL (readonly role).
+# Variable: BACKUP_AGE_RECIPIENT (age public key, age1...).
+
+on:
+  schedule:
+    - cron: "0 4 * * 0" # Sundays, 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+env:
+  # pg_dump must be at least the server's major version; the throwaway
+  # PostgreSQL uses the same image.
+  PG_IMAGE: postgres:17-alpine
+
+jobs:
+  backup:
+    name: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    services:
+      restore:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: restore-check-only
+          POSTGRES_DB: loja
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - name: Check the configuration
+        env:
+          DB_URL: ${{ secrets.PROD_BACKUP_DATABASE_URL }}
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          test -n "$DB_URL" || { echo "::error::Missing secret PROD_BACKUP_DATABASE_URL"; exit 1; }
+          case "$RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::Variable BACKUP_AGE_RECIPIENT must be an age public key (age1...)"; exit 1 ;;
+          esac
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age > /dev/null
+
+      - name: Dump the loja schema
+        env:
+          DB_URL: ${{ secrets.PROD_BACKUP_DATABASE_URL }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup"
+          # No owners: a restore makes the restoring role (migrator) the owner.
+          # Privileges stay, so app and readonly keep their grants.
+          docker run --rm -e DB_URL -v "$RUNNER_TEMP/backup:/out" "$PG_IMAGE" \
+            sh -c 'pg_dump "$DB_URL" --schema=loja --format=custom --no-owner --file=/out/loja.dump'
+          echo "Dump: $(du -h "$RUNNER_TEMP/backup/loja.dump" | cut -f1)"
+
+      - name: Restore it and compare the row counts
+        env:
+          DB_URL: ${{ secrets.PROD_BACKUP_DATABASE_URL }}
+          RESTORE_URL: postgres://postgres:restore-check-only@localhost:5432/loja
+        run: |
+          # The grants in the dump name these roles; they only need to exist.
+          docker run --rm --network host -e RESTORE_URL "$PG_IMAGE" psql "$RESTORE_URL" -q -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE migrator; CREATE ROLE app; CREATE ROLE readonly;"
+          docker run --rm --network host -e RESTORE_URL -v "$RUNNER_TEMP/backup:/in:ro" "$PG_IMAGE" \
+            sh -c 'pg_restore --dbname="$RESTORE_URL" --no-owner --exit-on-error /in/loja.dump'
+
+          # Exact count of every table, on both sides, in the same order.
+          counts='SELECT string_agg(format($$%s=%s$$, c.relname,
+                    (xpath($$/row/n/text()$$, query_to_xml(format($$SELECT count(*) AS n FROM loja.%I$$, c.relname), false, true, $$$$)))[1]::text),
+                    $$ $$ ORDER BY c.relname)
+                  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                  WHERE n.nspname = $$loja$$ AND c.relkind IN ($$r$$, $$p$$)'
+          prod=$(docker run --rm -e DB_URL "$PG_IMAGE" psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "$counts")
+          copy=$(docker run --rm --network host -e RESTORE_URL "$PG_IMAGE" psql "$RESTORE_URL" -At -v ON_ERROR_STOP=1 -c "$counts")
+          tables=$(echo "$prod" | wc -w)
+          if [ "$tables" -lt 1 ] || [ "$prod" != "$copy" ]; then
+            echo "::error::The restored copy does not match production ($tables tables checked)"
+            exit 1
+          fi
+          echo "Restore OK: $tables tables with the same row counts as production."
+
+      - name: Encrypt with age and remove the plain dump
+        env:
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          stamp=$(date -u +%Y%m%dT%H%MZ)
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          age --encrypt --recipient "$RECIPIENT" --output "$RUNNER_TEMP/loja-$stamp.dump.age" "$RUNNER_TEMP/backup/loja.dump"
+          shred -u "$RUNNER_TEMP/backup/loja.dump"
+          ls -l "$RUNNER_TEMP"/loja-*.dump.age
+
+      - name: Keep the encrypted dump for 30 days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-${{ env.STAMP }}
+          path: ${{ runner.temp }}/loja-${{ env.STAMP }}.dump.age
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
