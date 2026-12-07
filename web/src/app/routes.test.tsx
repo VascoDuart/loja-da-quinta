@@ -21,7 +21,7 @@ describe('rotas públicas', () => {
   ])('%s mostra a página certa', async (path, text) => {
     renderAt(path)
     expect(await screen.findByRole('heading', { name: text })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Loja da Quinta' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Farm Market' })).toBeInTheDocument()
   })
 })
 
@@ -54,7 +54,7 @@ describe('rotas do backoffice', () => {
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Backoffice' })
     expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent(title)
-    await waitFor(() => expect(document.title).toBe(`${title} · Loja da Quinta`))
+    await waitFor(() => expect(document.title).toBe(`${title} · Farm Market`))
   })
 
   it('o funcionário só vê no menu as páginas dele', async () => {

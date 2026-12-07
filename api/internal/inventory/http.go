@@ -7,9 +7,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/problems"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/problems"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // Endpoints implementa as operações da tag inventory da OpenAPI.

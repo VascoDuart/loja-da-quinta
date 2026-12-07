@@ -71,7 +71,7 @@ Corre em cada push na `dev`. Nunca correm dois ao mesmo tempo (`concurrency`): o
 4. **Esperar pela versão nova da API**: `/api/v1/healthz` devolve o commit que está a correr. O workflow repete o pedido até ser o commit do merge (até 15 minutos; a Render demora a construir e a API pode estar a dormir).
 5. **`/readyz`**: confirma que a API chega à base de dados.
 6. **Esperar pelo frontend**: a Vercel publica a `dev` sozinha a cada push; o workflow lê a `<meta name="app-version">` da página até ser o mesmo commit.
-7. **E2E** (job `e2e`, depois de `deploy`): Playwright contra `https://loja-da-quinta-staging.vercel.app` em três tamanhos de ecrã, com o axe em claro e escuro.
+7. **E2E** (job `e2e`, depois de `deploy`): Playwright contra `https://farmmarket-staging.vercel.app` em três tamanhos de ecrã, com o axe em claro e escuro.
 
 **Porquê esperar pela versão.** Sem isto, os E2E podiam correr contra a versão anterior, que ainda está no ar enquanto a nova se constrói, e passar ou falhar pelas razões erradas.
 
@@ -127,8 +127,8 @@ Atualizações que têm de andar juntas (por exemplo, o `init` e o `analyze` do 
 | | Local | Staging | Produção |
 |---|---|---|---|
 | Branch | o teu | `dev` | `main` |
-| Frontend | Vite em `localhost:5173` | Vercel (`loja-da-quinta-staging.vercel.app`) | Vercel, projeto `loja-da-quinta` (`loja-da-quinta.vercel.app`), só a `main` |
-| API | `docker compose` | Render (`loja-da-quinta-api-staging`) | Render (`loja-da-quinta-api`, Frankfurt) |
+| Frontend | Vite em `localhost:5173` | Vercel (`farmmarket-staging.vercel.app`) | Vercel, projeto `farmmarket` (`farmmarket.vercel.app`), só a `main` |
+| API | `docker compose` | Render (`farmmarket-api-staging`) | Render (`farmmarket-api`, Frankfurt) |
 | Base de dados | PostgreSQL no `docker compose` | Neon, branch `staging` | Neon, branch `main` |
 | Deploy | à mão | `deploy-staging.yml` em cada merge na `dev` | `deploy.yml` em cada push na `main` (release) |
 | Backup | — | — (a Neon guarda o histórico recente) | `backup.yml`, semanal, cifrado, 30 dias |
@@ -153,6 +153,8 @@ Cada um tem só o que precisa (`infra/`):
 - `migrator`: altera tabelas; só o usa o passo de migrações;
 - `app`: a API; lê e escreve dados, mas não altera tabelas, e em `stock_movements` só pode inserir e ler (os movimentos nunca se apagam);
 - `readonly`: para consultar (DBeaver) e para o backup (`pg_dump`); só lê tabelas e sequências.
+
+A base de dados e o schema chamam-se `loja`, do nome antigo do projeto. Ficaram assim na mudança para Farm Market (#72): ninguém os vê na app, e mudá-los exigia uma migração arriscada e novas URLs de ligação, sem ganho.
 
 ## 5. Segredos
 

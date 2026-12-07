@@ -11,7 +11,7 @@ export function PublicLayout() {
       <header className="public__header">
         <Link to="/" className="brand brand--on-green">
           <span className="brand__mark" aria-hidden="true" />
-          Loja da Quinta
+          Farm Market
         </Link>
         <nav aria-label="Principal" className="public__nav">
           <Link to="/entrar" className="public__link">

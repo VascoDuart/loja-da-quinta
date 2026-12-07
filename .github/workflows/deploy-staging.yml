@@ -7,7 +7,7 @@ name: deploy-staging
 #   3. deploy da API na Render (Auto-Deploy desligado: só depois das migrações);
 #   4. espera que a API e o frontend (a Vercel publica sozinha a dev) estejam
 #      na versão deste commit;
-#   5. testes E2E com Playwright contra https://loja-da-quinta-staging.vercel.app.
+#   5. testes E2E com Playwright contra https://farmmarket-staging.vercel.app.
 #
 # Segredos: STAGING_MIGRATIONS_DATABASE_URL, RENDER_STAGING_DEPLOY_HOOK,
 # E2E_GESTOR_PASSWORD e E2E_FUNCIONARIO_PASSWORD.
@@ -26,8 +26,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  WEB_URL: https://loja-da-quinta-staging.vercel.app
-  API_URL: https://loja-da-quinta-api-staging.onrender.com
+  WEB_URL: https://farmmarket-staging.vercel.app
+  API_URL: https://farmmarket-api-staging.onrender.com
   # Contas só de teste, num domínio reservado (.test) que nunca recebe e-mail.
   E2E_GESTOR_EMAIL: e2e-gestor@loja.test
   E2E_FUNCIONARIO_EMAIL: e2e-funcionario@loja.test

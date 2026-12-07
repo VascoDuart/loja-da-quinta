@@ -13,7 +13,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/VascoDuart/loja-da-quinta/api/migrations"
+	"github.com/VascoDuart/farmMarket/api/migrations"
 )
 
 func main() {

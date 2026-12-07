@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/password"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/password"
 )
 
 // memRepo é um Repo em memória para os testes do serviço.

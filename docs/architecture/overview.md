@@ -9,7 +9,7 @@ flowchart LR
     V["👤 Visitante<br/><small>pessoa da zona</small>"]
     F["👤 Funcionário<br/><small>atende ao balcão</small>"]
     G["👤 Gestor<br/><small>dono da quinta</small>"]
-    S["<b>Loja da Quinta</b><br/><small>catálogo · stock · vendas<br/>relatórios · utilizadores</small>"]
+    S["<b>Farm Market</b><br/><small>catálogo · stock · vendas<br/>relatórios · utilizadores</small>"]
     R["Resend<br/><small>serviço de e-mail externo</small>"]
 
     V -- "consulta o catálogo" --> S
@@ -71,12 +71,12 @@ O browser só fala com a Vercel. O rewrite de `/api/*` põe a API na **mesma ori
 | Ambiente | Origem | Frontend | API | Base de dados |
 |---|---|---|---|---|
 | Local | máquina do programador | Vite dev server | `go run` ou Docker | PostgreSQL no `docker compose` |
-| Staging | branch `dev` | projeto `loja-da-quinta-staging` na Vercel | `loja-da-quinta-api-staging` na Render (Frankfurt) | branch `staging` da Neon (Frankfurt) |
-| Produção | branch `main` (releases) | projeto `loja-da-quinta` na Vercel | `loja-da-quinta-api` na Render (Frankfurt) | branch `main` da Neon |
+| Staging | branch `dev` | projeto `farmmarket-staging` na Vercel | `farmmarket-api-staging` na Render (Frankfurt) | branch `staging` da Neon (Frankfurt) |
+| Produção | branch `main` (releases) | projeto `farmmarket` na Vercel | `farmmarket-api` na Render (Frankfurt) | branch `main` da Neon |
 
 ### Staging
 
-Endereço: <https://loja-da-quinta-staging.vercel.app>. Cada merge na `dev` publica-se sozinho, pelo workflow `deploy-staging.yml`:
+Endereço: <https://farmmarket-staging.vercel.app>. Cada merge na `dev` publica-se sozinho, pelo workflow `deploy-staging.yml`:
 
 1. **Migrações** na Neon com o papel `migrator`, antes de qualquer código novo chegar à API.
 2. **Deploy da API** na Render, pedido pelo Deploy Hook. O Auto-Deploy está desligado para a API nunca arrancar antes das migrações.
@@ -95,7 +95,7 @@ Papéis na base de dados ([infra/neon/init-roles.sql](../../infra/neon/init-role
 
 ### Produção
 
-Endereço: <https://loja-da-quinta.vercel.app>. Cada release (merge da `dev` na `main`) publica-se pelo `deploy.yml`, com os mesmos passos do staging e duas diferenças: um gate que só deixa passar uma árvore que o staging já testou, e, no fim, só testes de fumo que não entram com sessão nem escrevem. O `backup.yml` guarda um dump cifrado por semana. Detalhes em [devops.md](devops.md), secção 7.
+Endereço: <https://farmmarket.vercel.app>. Cada release (merge da `dev` na `main`) publica-se pelo `deploy.yml`, com os mesmos passos do staging e duas diferenças: um gate que só deixa passar uma árvore que o staging já testou, e, no fim, só testes de fumo que não entram com sessão nem escrevem. O `backup.yml` guarda um dump cifrado por semana. Detalhes em [devops.md](devops.md), secção 7.
 
 Segredos no GitHub: `STAGING_MIGRATIONS_DATABASE_URL` (papel `migrator`), `RENDER_STAGING_DEPLOY_HOOK`, as palavras-passe das contas E2E (`E2E_GESTOR_PASSWORD`, `E2E_FUNCIONARIO_PASSWORD`) e `STAGING_JOBS_TOKEN`. Na Render ficam o `DATABASE_URL` da API (papel `app`), o `JWT_SIGNING_KEY` e o `JOBS_TOKEN`; para os alertas saírem por e-mail, também `RESEND_API_KEY` e `ALERTS_TO` ([ADR-0015](../adr/0015-alertas-diarios-por-agendamento-externo.md)).
 

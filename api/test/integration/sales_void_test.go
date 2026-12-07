@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // TestVoidSale proves voiding a sale (#16, UC-07) against a real PostgreSQL:

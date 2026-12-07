@@ -1,4 +1,4 @@
-module github.com/VascoDuart/loja-da-quinta/api
+module github.com/VascoDuart/farmMarket/api
 
 go 1.26.11
 

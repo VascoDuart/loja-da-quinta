@@ -1,6 +1,6 @@
 # Imagem da API. Dois binários: /api (servidor) e /migrate (migrações).
 #
-#   docker build -t loja-da-quinta-api api/
+#   docker build -t farmmarket-api api/
 
 FROM golang:1.26.11-alpine AS build
 WORKDIR /src

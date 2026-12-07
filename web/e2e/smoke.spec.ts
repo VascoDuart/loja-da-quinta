@@ -8,8 +8,8 @@ import { login } from './accounts'
 
 test('o catálogo público abre com a marca e o título', { tag: '@prod' }, async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle('Produtos da época · Loja da Quinta')
-  await expect(page.getByRole('link', { name: 'Loja da Quinta' })).toBeVisible()
+  await expect(page).toHaveTitle('Produtos da época · Farm Market')
+  await expect(page.getByRole('link', { name: 'Farm Market' })).toBeVisible()
 })
 
 test('o painel chega à base de dados através do rewrite /api', async ({ page }) => {

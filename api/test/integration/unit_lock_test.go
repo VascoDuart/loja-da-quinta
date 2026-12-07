@@ -14,8 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/migrations"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/migrations"
 )
 
 // goCall faz um pedido numa goroutine e entrega a resposta no canal. Não

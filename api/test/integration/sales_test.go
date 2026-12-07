@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 func saleBody(payment string, items ...map[string]any) map[string]any {

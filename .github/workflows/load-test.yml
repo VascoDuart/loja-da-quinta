@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - name: Run k6 against staging
         env:
-          API_URL: https://loja-da-quinta-api-staging.onrender.com
+          API_URL: https://farmmarket-api-staging.onrender.com
           GESTOR_EMAIL: e2e-gestor@loja.test
           GESTOR_PASSWORD: ${{ secrets.E2E_GESTOR_PASSWORD }}
         run: |

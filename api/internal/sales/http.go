@@ -8,10 +8,10 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/problems"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/quantity"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/problems"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/quantity"
 )
 
 // Endpoints implements the operations of the sales and reports tags of the

@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/auditlog"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db/sqlcgen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/auditlog"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db/sqlcgen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // PostgresRepo implements Repo with the sqlc queries (queries/users.sql).

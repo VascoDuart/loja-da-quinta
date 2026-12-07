@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/logging"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/logging"
 )
 
 // Problem é o corpo de uma resposta de erro (RFC 9457).

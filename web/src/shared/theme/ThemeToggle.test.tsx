@@ -29,7 +29,7 @@ describe('ThemeToggle', () => {
 
   it('a escolha guardada é aplicada no arranque', () => {
     // eslint-disable-next-line no-restricted-globals -- simular uma escolha anterior
-    localStorage.setItem('loja-da-quinta:tema', 'dark')
+    localStorage.setItem('farmmarket:tema', 'dark')
     initTheme()
     expect(document.documentElement.dataset.theme).toBe('dark')
   })

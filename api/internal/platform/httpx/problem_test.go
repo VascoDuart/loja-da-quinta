@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/logging"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/logging"
 )
 
 func TestWriteProblem(t *testing.T) {

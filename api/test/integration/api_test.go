@@ -20,7 +20,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
-	"github.com/VascoDuart/loja-da-quinta/api/migrations"
+	"github.com/VascoDuart/farmMarket/api/migrations"
 )
 
 func startPostgres(t *testing.T) string {

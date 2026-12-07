@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/app"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/inventory"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/app"
+	"github.com/VascoDuart/farmMarket/api/internal/inventory"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 var jobsToken = strings.Repeat("j", 40)

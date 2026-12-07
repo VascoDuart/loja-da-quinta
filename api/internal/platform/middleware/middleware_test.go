@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/logging"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/logging"
 )
 
 var ok = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })

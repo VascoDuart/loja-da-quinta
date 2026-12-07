@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
 )
 
 type fakeDB struct{ err error }

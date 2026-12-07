@@ -1,4 +1,4 @@
-// Comando api: arranca a API da Loja da Quinta.
+// Comando api: arranca a API do Farm Market.
 //
 // Aqui só se lê a configuração, se abre a base de dados e se arranca o
 // servidor. A composição dos módulos está em internal/app, partilhada com os
@@ -12,11 +12,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/app"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/config"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpserver"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/logging"
+	"github.com/VascoDuart/farmMarket/api/internal/app"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/config"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpserver"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/logging"
 )
 
 func main() {

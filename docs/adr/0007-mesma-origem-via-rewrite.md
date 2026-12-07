@@ -17,7 +17,7 @@ A SPA fica em `*.vercel.app` e a API em `*.onrender.com`: são sites diferentes.
 
 Rewrite em `web/vercel.json`.
 
-**Que API recebe o pedido (alterado no #19).** O mesmo `vercel.json` serve os dois projetos da Vercel (staging e produção) e todos os *preview deployments* dos branches. Só o domínio de produção, `loja-da-quinta.vercel.app`, é reencaminhado para a API de produção. Qualquer outro host vai para a API de staging, incluindo o staging e os previews dos dois projetos. Antes do #19 era ao contrário (o host de staging ia para staging e tudo o resto para a produção), e um preview de um PR falaria com os dados reais. A regra é *produção por exceção explícita*: quem mudar o `vercel.json` ou o domínio de produção tem de a manter.
+**Que API recebe o pedido (alterado no #19).** O mesmo `vercel.json` serve os dois projetos da Vercel (staging e produção) e todos os *preview deployments* dos branches. Só o domínio de produção, `farmmarket.vercel.app`, é reencaminhado para a API de produção. Qualquer outro host vai para a API de staging, incluindo o staging e os previews dos dois projetos. Antes do #19 era ao contrário (o host de staging ia para staging e tudo o resto para a produção), e um preview de um PR falaria com os dados reais. A regra é *produção por exceção explícita*: quem mudar o `vercel.json` ou o domínio de produção tem de a manter.
 
 ## Validação (spike #3)
 
@@ -39,3 +39,5 @@ Medições com a API no plano gratuito da Render (Frankfurt) e a página na Verc
   - O cliente mostra “a acordar o servidor” após 3 s e só dá erro aos 75 s.
   - Nenhum endpoint pode demorar mais de 60 s; o timeout de escrita do servidor é de 30 s.
 - Só houve uma medição de arranque a frio. Se em staging aparecerem 502 no primeiro pedido, reabrir esta decisão (alternativas: domínio próprio ou Cloud Run).
+
+> **Nota (2026-12-07, #72):** o projeto mudou de nome de Loja da Quinta para farmMarket antes da primeira release. Os hosts passaram de `loja-da-quinta*.vercel.app` e `loja-da-quinta-api*.onrender.com` para `farmmarket*.vercel.app` e `farmmarket-api*.onrender.com`; a regra acima não mudou.

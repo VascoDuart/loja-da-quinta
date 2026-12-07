@@ -22,11 +22,11 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/audit"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/password"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/audit"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/password"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 func main() {

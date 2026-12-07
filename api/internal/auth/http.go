@@ -11,11 +11,11 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3filter"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/problems"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/problems"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 // O cookie só vai para /api/v1/auth: os outros pedidos nunca o levam, por

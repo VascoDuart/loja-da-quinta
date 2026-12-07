@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/auditlog"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db/sqlcgen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/auditlog"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db/sqlcgen"
 )
 
 // StockLine is what a sale takes from one product, in thousandths of its unit.

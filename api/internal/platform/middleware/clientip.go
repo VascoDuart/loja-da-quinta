@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
 )
 
 // ClientIPContext descobre o IP do cliente uma vez e guarda-o no contexto,

@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Request today's alert
         env:
-          API_URL: https://loja-da-quinta-api-staging.onrender.com
+          API_URL: https://farmmarket-api-staging.onrender.com
           JOBS_TOKEN: ${{ secrets.STAGING_JOBS_TOKEN }}
         run: bash scripts/stock-alerts.sh
 
@@ -55,6 +55,6 @@ jobs:
           persist-credentials: false
       - name: Request today's alert
         env:
-          API_URL: https://loja-da-quinta-api.onrender.com
+          API_URL: https://farmmarket-api.onrender.com
           JOBS_TOKEN: ${{ secrets.PROD_JOBS_TOKEN }}
         run: bash scripts/stock-alerts.sh

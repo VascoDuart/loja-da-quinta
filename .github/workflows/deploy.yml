@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  WEB_URL: https://loja-da-quinta.vercel.app
-  API_URL: https://loja-da-quinta-api.onrender.com
+  WEB_URL: https://farmmarket.vercel.app
+  API_URL: https://farmmarket-api.onrender.com
 
 jobs:
   gate:
@@ -67,7 +67,7 @@ jobs:
     timeout-minutes: 25
     environment:
       name: production
-      url: https://loja-da-quinta.vercel.app
+      url: https://farmmarket.vercel.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

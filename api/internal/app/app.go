@@ -15,17 +15,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/audit"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/auth"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/catalog"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/health"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/inventory"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/config"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpserver"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/password"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/sales"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/audit"
+	"github.com/VascoDuart/farmMarket/api/internal/auth"
+	"github.com/VascoDuart/farmMarket/api/internal/catalog"
+	"github.com/VascoDuart/farmMarket/api/internal/health"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi"
+	"github.com/VascoDuart/farmMarket/api/internal/inventory"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/config"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpserver"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/password"
+	"github.com/VascoDuart/farmMarket/api/internal/sales"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 // Concurrent argon2id computations: 4 × 19 MiB fit easily in the 512 MiB of

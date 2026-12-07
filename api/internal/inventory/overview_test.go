@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // lotOf é um lote de p que expira daqui a n dias (hoje é 25/11/2026).
@@ -112,7 +112,7 @@ func TestReportAndMessage(t *testing.T) {
 	}
 
 	subject, text := r.Message()
-	if want := "Loja da Quinta: alertas de stock de 25/11/2026"; subject != want {
+	if want := "Farm Market: alertas de stock de 25/11/2026"; subject != want {
 		t.Errorf("assunto: %q", subject)
 	}
 	for _, want := range []string{

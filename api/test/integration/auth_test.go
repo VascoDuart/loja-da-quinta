@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 const pw = "palavra-passe-de-teste"

@@ -12,7 +12,7 @@ import (
 	"encoding/base64"
 	"time"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 const (

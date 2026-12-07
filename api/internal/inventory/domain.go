@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/quantity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/quantity"
 )
 
 // MaxLotMilli is the largest quantity of a lot: 100 000 kg, litres or units,
@@ -355,7 +355,7 @@ const ptDate = "02/01/2006"
 // Message writes the alert e-mail, in plain text (pt-PT, for people). It only
 // shows the sections that have something.
 func (r Report) Message() (subject, text string) {
-	subject = "Loja da Quinta: alertas de stock de " + r.Day.Format(ptDate)
+	subject = "Farm Market: alertas de stock de " + r.Day.Format(ptDate)
 
 	var b strings.Builder
 	section := func(title string, lines []string) {

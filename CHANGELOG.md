@@ -25,6 +25,7 @@ Primeira versão em produção (#19).
 - Backup semanal da base de dados, cifrado com age e guardado 30 dias, com o restauro verificado em cada execução (#19).
 - Jobs agendados (alertas de stock e limpeza de IPs) em staging e em produção (#19).
 - Teste de carga k6 contra o staging (RNF-03, #19).
+- O projeto passa a chamar-se Farm Market (repositório `farmMarket`, serviços `farmmarket`) antes da primeira release (#72).
 
 ### Segurança
 
@@ -33,5 +34,5 @@ Primeira versão em produção (#19).
 - Fronteiras entre módulos verificadas no CI pelo `depguard` (#19).
 - Os previews da Vercel falam sempre com a API de staging, nunca com a de produção (#19).
 
-[Por publicar]: https://github.com/VascoDuart/loja-da-quinta/compare/v1.0.0...dev
-[1.0.0]: https://github.com/VascoDuart/loja-da-quinta/releases/tag/v1.0.0
+[Por publicar]: https://github.com/VascoDuart/farmMarket/compare/v1.0.0...dev
+[1.0.0]: https://github.com/VascoDuart/farmMarket/releases/tag/v1.0.0

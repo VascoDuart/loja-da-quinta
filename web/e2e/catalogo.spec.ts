@@ -94,7 +94,7 @@ test('qualquer pessoa vê o produto público no catálogo e abre o detalhe, sem 
   await card.getByRole('link').click()
   await expect(page).toHaveURL(/\/produtos\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
-  await expect(page).toHaveTitle('Produto · Loja da Quinta')
+  await expect(page).toHaveTitle('Produto · Farm Market')
   await expect(page.getByRole('article')).toContainText('Disponível')
   const large = page.getByRole('article').locator('img')
   await expect(large).toHaveAttribute('src', /\/image\?size=large&v=[0-9a-f]{64}$/)

@@ -1,12 +1,12 @@
-# Loja da Quinta
+# Farm Market
 
 App web para gerir a loja de uma quinta que vende produtos agrícolas: catálogo, stock por lotes com validade, vendas ao balcão em tablet, relatórios e um catálogo público.
 
-> **Estado:** v1.0.0 em produção em <https://loja-da-quinta.vercel.app> (staging em <https://loja-da-quinta-staging.vercel.app>). Alterações no [CHANGELOG](CHANGELOG.md); próximos passos no [roadmap](#roadmap).
+> **Estado:** v1.0.0 em produção em <https://farmmarket.vercel.app> (staging em <https://farmmarket-staging.vercel.app>). Alterações no [CHANGELOG](CHANGELOG.md); próximos passos no [roadmap](#roadmap).
 
 ## O problema
 
-Uma pequena quinta vende fruta, legumes, ovos, azeite e outros produtos na sua loja. O stock está em papel ou de memória, os produtos frescos estragam-se sem aviso e não há números sobre o que vende melhor. A Loja da Quinta resolve isto com:
+Uma pequena quinta vende fruta, legumes, ovos, azeite e outros produtos na sua loja. O stock está em papel ou de memória, os produtos frescos estragam-se sem aviso e não há números sobre o que vende melhor. O Farm Market resolve isto com:
 
 - **Stock por lotes** com data de colheita e validade, e saída FEFO (o que expira primeiro sai primeiro).
 - **Vendas ao balcão** rápidas em tablet, ao kg, ao litro, à unidade, ao molho ou à dúzia.
@@ -53,7 +53,7 @@ flowchart LR
 - **Mesma origem** ([ADR-0007](docs/adr/0007-mesma-origem-via-rewrite.md)): a Vercel encaminha `/api/*` para a API, sem CORS e com cookies `SameSite=Strict`.
 - **Dinheiro em cêntimos** ([ADR-0009](docs/adr/0009-dinheiro-em-centimos.md)) e **stock por lotes com FEFO** ([ADR-0010](docs/adr/0010-stock-por-lotes-fefo.md)).
 
-**Produção:** <https://loja-da-quinta.vercel.app>, publicada em cada release (merge da `dev` na `main`). **Staging:** <https://loja-da-quinta-staging.vercel.app>, publicado a cada merge na `dev` (ver [ambientes](docs/architecture/overview.md#staging) e o [guia de DevOps](docs/architecture/devops.md)).
+**Produção:** <https://farmmarket.vercel.app>, publicada em cada release (merge da `dev` na `main`). **Staging:** <https://farmmarket-staging.vercel.app>, publicado a cada merge na `dev` (ver [ambientes](docs/architecture/overview.md#staging) e o [guia de DevOps](docs/architecture/devops.md)).
 
 ## Correr localmente
 

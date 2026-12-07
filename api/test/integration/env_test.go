@@ -13,14 +13,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/app"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/audit"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/config"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/password"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
-	"github.com/VascoDuart/loja-da-quinta/api/migrations"
+	"github.com/VascoDuart/farmMarket/api/internal/app"
+	"github.com/VascoDuart/farmMarket/api/internal/audit"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/config"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/password"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/migrations"
 )
 
 // env is a real PostgreSQL with the migrations applied.
