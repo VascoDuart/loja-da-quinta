@@ -15,16 +15,19 @@ const header = (key: string) => global.find((h) => h.key === key)?.value ?? ''
 const fallbackRule = config.rewrites.find((r) => r.destination === '/index.html')
 
 describe('vercel.json (ADR-0007 e controlos de segurança)', () => {
-  it('no domínio de staging, /api vai para a API de staging', () => {
-    const staging = config.rewrites[0]
-    expect(staging?.has).toEqual([{ type: 'host', value: 'loja-da-quinta-staging.vercel.app' }])
-    expect(staging?.destination).toBe('https://loja-da-quinta-api-staging.onrender.com/api/:path*')
+  it('só no domínio de produção /api vai para a API de produção', () => {
+    const prod = config.rewrites[0]
+    expect(prod?.has).toEqual([{ type: 'host', value: 'loja-da-quinta.vercel.app' }])
+    expect(prod?.destination).toBe('https://loja-da-quinta-api.onrender.com/api/:path*')
+    // Nenhuma outra regra pode levar à produção.
+    const toProd = config.rewrites.filter((r) => r.destination.startsWith('https://loja-da-quinta-api.onrender.com'))
+    expect(toProd).toHaveLength(1)
   })
 
-  it('nos outros domínios, /api vai para a API de produção', () => {
-    const prod = config.rewrites[1]
-    expect(prod?.has).toBeUndefined()
-    expect(prod?.destination).toBe('https://loja-da-quinta-api.onrender.com/api/:path*')
+  it('nos outros domínios (staging e previews), /api vai para a API de staging', () => {
+    const staging = config.rewrites[1]
+    expect(staging?.has).toBeUndefined()
+    expect(staging?.destination).toBe('https://loja-da-quinta-api-staging.onrender.com/api/:path*')
   })
 
   it('as regras de /api vêm antes do fallback da SPA', () => {

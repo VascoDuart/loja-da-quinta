@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/VascoDuart/loja-da-quinta/api/internal/health"
@@ -89,5 +90,45 @@ func TestUnknownPathReturnsProblem(t *testing.T) {
 	}
 	if body["title"] != "Not Found" {
 		t.Errorf("body = %v", body)
+	}
+}
+
+// ASVS 7.1.1: a request refused by the OpenAPI validator is logged without
+// the refused value, which may be a password.
+func TestValidationLogOmitsValues(t *testing.T) {
+	cfg, err := config.FromLookup(func(k string) (string, bool) {
+		if k == "DATABASE_URL" {
+			return "postgres://app:x@localhost:5432/loja", true
+		}
+		return "", false
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logs strings.Builder
+	log := slog.New(slog.NewTextHandler(&logs, nil))
+	h, err := httpserver.NewHandler(cfg, log, httpapi.New(health.NewHandler(fakeDB{}, log, "test"), nil, nil, nil, nil, nil, nil), httpserver.Security{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := strings.Repeat("s", 200) // over the contract's 128 characters
+	body := `{"email":"ana@loja.test","password":"` + secret + `"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-CSRF", "1")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", rec.Code)
+	}
+	if !strings.Contains(logs.String(), "validação OpenAPI") {
+		t.Fatalf("the refusal was not logged: %s", logs.String())
+	}
+	if strings.Contains(logs.String(), "ssssssssss") {
+		t.Errorf("the log has the refused value: %s", logs.String())
+	}
+	if !strings.Contains(logs.String(), "/password") {
+		t.Errorf("the log should still say which field failed: %s", logs.String())
 	}
 }

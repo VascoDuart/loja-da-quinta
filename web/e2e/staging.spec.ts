@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 // (vercel.json), não do servidor de desenvolvimento.
 test.skip(!process.env.E2E_BASE_URL, 'só contra um ambiente publicado (E2E_BASE_URL)')
 
-test('a Vercel envia os cabeçalhos de segurança', async ({ request }) => {
+test('a Vercel envia os cabeçalhos de segurança', { tag: '@prod' }, async ({ request }) => {
   const res = await request.get('/')
   const h = res.headers()
   expect(h['content-security-policy']).toContain("default-src 'self'")
@@ -14,7 +14,7 @@ test('a Vercel envia os cabeçalhos de segurança', async ({ request }) => {
   expect(h['x-frame-options']).toBe('DENY')
 })
 
-test('a versão publicada do frontend e da API é a esperada', async ({ page, request }) => {
+test('a versão publicada do frontend e da API é a esperada', { tag: '@prod' }, async ({ page, request }) => {
   const expected = process.env.E2E_EXPECTED_VERSION
   test.skip(!expected, 'sem E2E_EXPECTED_VERSION')
 

@@ -6,7 +6,7 @@ import { login } from './accounts'
 // Testes de fumo: provam que o frontend, o rewrite /api, a API e a base de
 // dados funcionam juntos, e que as páginas principais são acessíveis.
 
-test('o catálogo público abre com a marca e o título', async ({ page }) => {
+test('o catálogo público abre com a marca e o título', { tag: '@prod' }, async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle('Produtos da época · Loja da Quinta')
   await expect(page.getByRole('link', { name: 'Loja da Quinta' })).toBeVisible()
@@ -32,7 +32,7 @@ test('o tema escuro mantém-se ao mudar de página', async ({ page }) => {
   await expect(html).toHaveAttribute('data-theme', 'dark')
 })
 
-test('um endereço desconhecido mostra a página 404', async ({ page }) => {
+test('um endereço desconhecido mostra a página 404', { tag: '@prod' }, async ({ page }) => {
   await page.goto('/isto-nao-existe')
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
 })
@@ -49,7 +49,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     // O último é um produto que não existe: o estado "não encontrado" também tem de ser acessível.
     for (const path of ['/', '/entrar', '/produtos/00000000-0000-4000-8000-000000000000']) {
-      test(`${path} não tem problemas de acessibilidade WCAG 2.1 AA`, async ({ page }) => {
+      test(`${path} não tem problemas de acessibilidade WCAG 2.1 AA`, { tag: '@prod' }, async ({ page }) => {
         await page.goto(path)
         await expectNoAxeViolations(page)
       })

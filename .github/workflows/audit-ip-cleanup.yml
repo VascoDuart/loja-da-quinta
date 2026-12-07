@@ -6,10 +6,11 @@ name: audit-ip-cleanup
 # rows older than 90 days that still have an IP.
 #
 # GitHub only runs the schedule and the "Run workflow" button from the default
-# branch (main), so changes here count once they reach it. It points at staging;
-# production comes with the release (#19).
+# branch (main), so changes here count once they reach it. It runs against
+# staging and production (#19).
 #
-# Secret: STAGING_JOBS_TOKEN (same value as JOBS_TOKEN on Render).
+# Secrets: STAGING_JOBS_TOKEN (repository) and PROD_JOBS_TOKEN (Environment
+# "production"), each the same value as JOBS_TOKEN on its Render service.
 
 on:
   schedule:
@@ -24,8 +25,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  cleanup:
-    name: cleanup
+  # Staging keeps running the job, so a change to it is tried there before
+  # the release; production is the real one.
+  staging:
+    name: cleanup (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,4 +39,19 @@ jobs:
         env:
           API_URL: https://loja-da-quinta-api-staging.onrender.com
           JOBS_TOKEN: ${{ secrets.STAGING_JOBS_TOKEN }}
+        run: bash scripts/audit-ip-cleanup.sh
+
+  production:
+    name: cleanup (production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Clear the audit IPs older than 90 days
+        env:
+          API_URL: https://loja-da-quinta-api.onrender.com
+          JOBS_TOKEN: ${{ secrets.PROD_JOBS_TOKEN }}
         run: bash scripts/audit-ip-cleanup.sh
