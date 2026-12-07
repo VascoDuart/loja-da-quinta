@@ -173,11 +173,12 @@ func TestUpdateValidation(t *testing.T) {
 	f := newManagement(t)
 	ctx := context.Background()
 	for name, upd := range map[string]Update{
-		"vazio":               {},
-		"nome em branco":      {Name: ptr("   ")},
-		"nome com U+FFFD":     {Name: ptr("Jo\uFFFDo")},
-		"papel inexistente":   {Role: ptr(identity.Role("admin"))},
-		"palavra-passe curta": {Password: ptr("curta")},
+		"vazio":                   {},
+		"nome em branco":          {Name: ptr("   ")},
+		"nome com U+FFFD":         {Name: ptr("Jo\uFFFDo")},
+		"papel inexistente":       {Role: ptr(identity.Role("admin"))},
+		"palavra-passe curta":     {Password: ptr("curta")},
+		"palavra-passe divulgada": {Password: ptr("QwertyUiop123")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var ve *ValidationError

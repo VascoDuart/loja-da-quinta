@@ -7,7 +7,7 @@ Estado: ⬜ por fazer · 🟡 em curso · ✅ feito · ➖ não aplicável
 | Capítulo | Requisito (resumo) | Onde | Estado |
 |---|---|---|---|
 | V2 Autenticação | Palavras-passe com pelo menos 12 caracteres, sem regras de composição | `users` | ✅ |
-| V2 Autenticação | Palavras-passe verificadas contra listas de palavras-passe comprometidas | `auth` | ⬜ |
+| V2 Autenticação | Palavras-passe verificadas contra listas de palavras-passe comprometidas | `users` + `platform/password` (lista local de ~30 000 palavras-passe divulgadas com 12 ou mais caracteres, sem chamadas externas) | ✅ |
 | V2 Autenticação | Proteção contra força bruta (rate limit, bloqueio progressivo) | middleware + `auth` | ✅ |
 | V2 Autenticação | Hash com algoritmo adaptativo (argon2id) | `platform/password` | ✅ |
 | V3 Sessões | Tokens de sessão gerados com CSPRNG e com pelo menos 128 bits | `auth` (256 bits) | ✅ |

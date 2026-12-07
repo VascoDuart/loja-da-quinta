@@ -57,6 +57,7 @@ Detalhes que fecham buracos conhecidos:
 - **Desativar termina as sessões:** desativar um utilizador, mudar-lhe o papel ou definir-lhe uma palavra-passe nova revoga todos os refresh tokens dele. O access token que já tem continua válido até expirar (no máximo 15 minutos), mas a renovação já não o deixa continuar. É o compromisso de um JWT curto sem consulta à base de dados em cada pedido.
 - **Algoritmo fixo:** o access token só é aceite com `alg: EdDSA` e um `kid` conhecido, o que impede `alg: none` e a troca de algoritmo.
 - **Memória:** no máximo 4 cálculos de argon2id em simultâneo (19 MiB cada), para um ataque não esgotar os 512 MiB da Render.
+- **Palavras-passe divulgadas:** ao criar uma conta ou mudar a palavra-passe, a API recusa (422) as que estão numa lista de cerca de 30 000 palavras-passe de fugas públicas (SecLists, filtrada para 12 ou mais caracteres, sem distinguir maiúsculas). A lista vai embutida no binário: nenhuma palavra-passe, hash ou prefixo sai da API, ao contrário de um serviço externo como o Have I Been Pwned.
 
 ### Chaves dos access tokens
 
