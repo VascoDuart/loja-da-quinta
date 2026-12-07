@@ -1,0 +1,41 @@
+name: load-test
+
+# k6 load test of the API (RNF-03: p95 below 300 ms with the instance awake).
+# Only against staging and only by hand: it is read-only, but it is still
+# load, and production is never its target (load/api.js refuses it).
+#
+# Uses the staging E2E gestor account (secrets E2E_GESTOR_PASSWORD). The k6
+# summary in the log has only timings and counts, no credentials or data.
+#
+# GitHub only offers "Run workflow" for files on main.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  k6:
+    name: k6
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run k6 against staging
+        env:
+          API_URL: https://loja-da-quinta-api-staging.onrender.com
+          GESTOR_EMAIL: e2e-gestor@loja.test
+          GESTOR_PASSWORD: ${{ secrets.E2E_GESTOR_PASSWORD }}
+        run: |
+          test -n "$GESTOR_PASSWORD" || { echo "::error::Missing secret E2E_GESTOR_PASSWORD"; exit 1; }
+          # grafana/k6 2.4.0, pinned by digest.
+          docker run --rm -e API_URL -e GESTOR_EMAIL -e GESTOR_PASSWORD -v "$PWD/load:/load:ro" \
+            grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 \
+            run --no-color /load/api.js
