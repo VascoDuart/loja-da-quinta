@@ -88,6 +88,7 @@ cd web && npx playwright test e2e/<ficheiro>.spec.ts --project=desktop        # 
 
 <https://loja-da-quinta-staging.vercel.app> · API `loja-da-quinta-api-staging.onrender.com` (Render, Auto-Deploy desligado, deploy por hook) · Neon branch `staging`. O workflow `deploy-staging.yml` aplica as migrações, cria as contas E2E, faz o deploy e corre os E2E. Variáveis na Render: `APP_ENV`, `DATABASE_URL`, `TRUSTED_PROXY_HOPS`, `JWT_SIGNING_KEY`, `JOBS_TOKEN`; opcionais para os alertas por e-mail: `RESEND_API_KEY`, `ALERTS_TO`, `ALERTS_FROM`.
 
+- **Rewrite `/api` da Vercel (ADR-0007):** só o host de produção (`loja-da-quinta.vercel.app`) vai para a API de produção; tudo o resto, incluindo os previews, vai para staging. Nunca inverter: um preview nunca fala com dados reais.
 - **Uma variável obrigatória nova tem de estar na Render antes do merge**, senão a API recusa arrancar e o deploy falha.
 - O `JOBS_TOKEN` tem o mesmo valor que o segredo `STAGING_JOBS_TOKEN` do GitHub.
 
