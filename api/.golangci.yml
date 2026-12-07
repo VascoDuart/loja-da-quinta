@@ -33,6 +33,48 @@ linters:
               desc: o domínio não depende de SQL
             - pkg: github.com/jackc/pgx/v5
               desc: o domínio não depende do driver da base de dados
+        # ADR-0001: module boundaries. A module never imports another module
+        # (shared code lives in internal/platform). The only allowed edge is
+        # auth -> users, which has its own rule below. Test files are left out:
+        # external test packages import their own module.
+        modules:
+          files:
+            - "**/internal/audit/*.go"
+            - "**/internal/catalog/*.go"
+            - "**/internal/health/*.go"
+            - "**/internal/inventory/*.go"
+            - "**/internal/sales/*.go"
+            - "**/internal/users/*.go"
+            - "!$test"
+          deny: &other-modules
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/audit
+              desc: um módulo não importa outro módulo (ADR-0001)
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/catalog
+              desc: um módulo não importa outro módulo (ADR-0001)
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/health
+              desc: um módulo não importa outro módulo (ADR-0001)
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/inventory
+              desc: um módulo não importa outro módulo (ADR-0001)
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/sales
+              desc: um módulo não importa outro módulo (ADR-0001)
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/auth
+              desc: um módulo não importa outro módulo (ADR-0001)
+        users:
+          files:
+            - "**/internal/audit/*.go"
+            - "**/internal/catalog/*.go"
+            - "**/internal/health/*.go"
+            - "**/internal/inventory/*.go"
+            - "**/internal/sales/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/users
+              desc: só o auth usa o users (ADR-0001)
+        auth:
+          files:
+            - "**/internal/auth/*.go"
+            - "!$test"
+          deny: *other-modules
   exclusions:
     generated: strict
     rules:

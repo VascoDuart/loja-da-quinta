@@ -17,6 +17,8 @@ A SPA fica em `*.vercel.app` e a API em `*.onrender.com`: são sites diferentes.
 
 Rewrite em `web/vercel.json`.
 
+**Que API recebe o pedido (alterado no #19).** O mesmo `vercel.json` serve os dois projetos da Vercel (staging e produção) e todos os *preview deployments* dos branches. Só o domínio de produção, `loja-da-quinta.vercel.app`, é reencaminhado para a API de produção. Qualquer outro host vai para a API de staging, incluindo o staging e os previews dos dois projetos. Antes do #19 era ao contrário (o host de staging ia para staging e tudo o resto para a produção), e um preview de um PR falaria com os dados reais. A regra é *produção por exceção explícita*: quem mudar o `vercel.json` ou o domínio de produção tem de a manter.
+
 ## Validação (spike #3)
 
 Medições com a API no plano gratuito da Render (Frankfurt) e a página na Vercel Hobby. Detalhes no branch `spike/3-rewrite-arranque-frio`, em `spike/README.md`.
