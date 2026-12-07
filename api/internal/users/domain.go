@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/password"
 )
 
 // User é um utilizador interno.
@@ -41,8 +42,8 @@ type Update struct {
 	Password *string
 }
 
-// Política de palavras-passe (ASVS 2.1): pelo menos 12 caracteres, até 128,
-// sem regras de composição nem expiração forçada.
+// Password policy (ASVS 2.1): 12 to 128 characters, not on the list of
+// breached passwords, no composition rules and no forced expiry.
 const (
 	MinPasswordLen = 12
 	MaxPasswordLen = 128
@@ -112,6 +113,9 @@ func validateName(name string) error {
 func validatePassword(pw string) error {
 	if l := utf8.RuneCountInString(pw); l < MinPasswordLen || l > MaxPasswordLen {
 		return &ValidationError{Field: "password", Message: "A palavra-passe tem de ter entre 12 e 128 caracteres."}
+	}
+	if password.Breached(pw) {
+		return &ValidationError{Field: "password", Message: "Esta palavra-passe aparece em listas de palavras-passe divulgadas. Escolhe outra."}
 	}
 	return nil
 }
