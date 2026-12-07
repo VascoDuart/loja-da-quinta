@@ -14,13 +14,13 @@ flowchart TB
 
     subgraph FEAT["features/"]
         direction LR
-        F1[catalogo] ~~~ F2[painel] ~~~ F3[stock] ~~~ F4[venda] ~~~ F5[produtos] ~~~ F6[relatorios] ~~~ F7[utilizadores]
+        F1[catalogo] ~~~ F2[painel] ~~~ F3[stock] ~~~ F4[venda] ~~~ F5[produtos] ~~~ F6[relatorios] ~~~ F7[utilizadores] ~~~ F8[vendas] ~~~ F9[auditoria]
     end
 
     subgraph SHARED["shared/"]
         direction LR
         UI["UI partilhada<br/><small>design system Horta Fresca (tokens CSS, claro e escuro) · formatação de €, kg, L e datas pt-PT</small>"]
-        FORMS["Formulários<br/><small>react-hook-form + zod (esquemas gerados)</small>"]
+        FORMS["Formulários<br/><small>formulários nativos + useState · validação HTML · erros 400/422 da API</small>"]
     end
 
     TQ["TanStack Query<br/><small>cache, invalidação após mutações, novas tentativas · hooks gerados pelo orval</small>"]
@@ -60,6 +60,8 @@ web/src/
 │   ├── venda/
 │   ├── produtos/
 │   ├── relatorios/
+│   ├── vendas/      histórico do dia e anulação de vendas
+│   ├── auditoria/   registo de auditoria (gestor)
 │   └── utilizadores/
 ├── shared/
 │   ├── ui/         componentes base (Button, Chip, StockPill, SeasonTip, ícones)
@@ -86,7 +88,7 @@ web/src/
 | UI | React + TypeScript (strict) |
 | Rotas | React Router |
 | Estado do servidor | TanStack Query |
-| Formulários | react-hook-form + zod |
+| Formulários | Formulários nativos com `useState` e validação HTML (`required`, `maxLength`); a API é quem decide (400/422 mostrados no formulário). Os esquemas zod gerados pelo orval existem, mas os ecrãs não os usam |
 | Componentes | Próprios, com variáveis CSS ([ADR-0013](../adr/0013-design-system-horta-fresca.md), [design system](../design/design-system.md)) |
 | Cliente da API | orval (gerado da OpenAPI) |
 | Testes | Vitest, Testing Library, MSW, Playwright, axe-core |

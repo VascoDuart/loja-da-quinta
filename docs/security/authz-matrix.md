@@ -52,3 +52,15 @@ Regras de `/users` além do papel: não há `DELETE` (um utilizador fica no hist
 `GET /public/catalog` é público e igual para toda a gente: só devolve produtos ativos e visíveis no catálogo (`isPublic`), com os campos do DTO `CatalogItem` (nome, categoria, unidade, preço por unidade, época, imagem e disponibilidade). Nunca devolve quantidades, IVA, limiar de stock, estado "ativo" nem datas, mesmo a um gestor autenticado: o backoffice usa `GET /products`. A disponibilidade vem do stock real (só os lotes dentro da validade): sem stock, o produto aparece esgotado. A resposta tem `Cache-Control: public, max-age=60`.
 
 Todos os caminhos têm o prefixo `/api/v1`.
+
+## IDOR: acesso a objetos pelo ID
+
+Revisto no #19 (ASVS V4, 4.2.1). Um IDOR é alguém chegar a um objeto que não é seu mudando o ID no pedido. Nesta app:
+
+- **Não há objetos de um utilizador.** É uma só loja (um único *tenant*): produtos, lotes, vendas, relatórios e auditoria são da loja, não de quem os criou. O acesso a cada objeto decide-se pelo **papel**, na tabela acima, e cada serviço volta a verificar o papel (`requireGestor`, `requireStaff`). Mudar o ID nunca dá acesso a uma operação que o papel não tem.
+- **O autor vem sempre da sessão.** Quem regista uma venda, uma entrada de stock, um ajuste ou uma alteração auditada é o `identity.Principal` do token, nunca um campo do pedido (um campo a mais no corpo dá `400`).
+- **A própria conta e a própria sessão:** o refresh token vive num cookie `HttpOnly` e só renova ou termina a sessão de quem o tem. `/users/{id}` é só para o gestor, e o gestor não pode desativar nem despromover a própria conta.
+- **IDs não sequenciais:** produtos, categorias, lotes, vendas e utilizadores usam UUID v4 (`gen_random_uuid()`), que não se adivinham. São números sequenciais só o número da venda (mostrado no talão, nunca usado para procurar) e o ID da auditoria (lido só pelo gestor).
+- **Imagens públicas:** `GET /public/products/{id}/image` exige também a versão, que é o SHA-256 da imagem. Sem o URL que o catálogo publica, ninguém chega à imagem, nem de um produto que não esteja à venda.
+
+Os testes de autorização gerados a partir da OpenAPI (`authz_spec_test.go`) provam o `401` e o `403` de cada operação. Os testes de cada serviço provam que o autor vem da sessão.

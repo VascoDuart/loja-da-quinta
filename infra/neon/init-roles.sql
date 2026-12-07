@@ -34,6 +34,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA loja
   GRANT USAGE, SELECT ON SEQUENCES TO app;
 ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA loja
   GRANT SELECT ON TABLES TO readonly;
+ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA loja
+  GRANT SELECT ON SEQUENCES TO readonly;  -- pg_dump in backup.yml (#19)
 
 ALTER ROLE migrator SET search_path = loja;
 ALTER ROLE app      SET search_path = loja;

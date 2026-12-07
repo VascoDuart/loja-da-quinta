@@ -9,8 +9,10 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	nethttpmiddleware "github.com/oapi-codegen/nethttp-middleware"
 
@@ -43,11 +45,13 @@ var uploadLimits = mw.RouteLimits{
 	Limits: mw.Limits{MaxBody: 5<<20 + 64<<10, Timeout: 30 * time.Second},
 }
 
-// O job dos alertas fala com um serviço de e-mail e pode apanhar a base de
-// dados a acordar: tem mais tempo do que um pedido normal. Não leva corpo.
+// Scheduled jobs (ADR-0015) usually wake the database up and the alerts job
+// also calls an e-mail service: they get more time than a normal request.
+// None of them takes a body. Matches every /jobs/* endpoint, so a new job is
+// covered without touching this.
 var jobLimits = mw.RouteLimits{
 	Match: func(r *http.Request) bool {
-		return r.Method == http.MethodPost && r.URL.Path == BasePath+"/jobs/stock-alerts"
+		return r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, BasePath+"/jobs/")
 	},
 	Limits: mw.Limits{MaxBody: 4 << 10, Timeout: 25 * time.Second},
 }
@@ -87,7 +91,7 @@ func NewHandler(cfg config.Config, log *slog.Logger, api gen.StrictServerInterfa
 				httpx.WriteProblem(w, r, http.StatusNotFound, "Este endereço não existe.")
 				return
 			}
-			log.InfoContext(r.Context(), "pedido recusado pela validação OpenAPI", "err", err)
+			log.InfoContext(r.Context(), "pedido recusado pela validação OpenAPI", validationAttrs(err)...)
 			httpx.WriteProblem(w, r, status, "O pedido não cumpre o contrato da API.")
 		},
 	})
@@ -194,4 +198,29 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger, h http.Handle
 		return fmt.Errorf("encerrar o servidor: %w", err)
 	}
 	return <-errCh
+}
+
+// validationAttrs says where a request failed the OpenAPI validation without
+// the refused value: kin-openapi's messages (and the JSON Schema 2020-12
+// validator's, used for OpenAPI 3.1) include the value and the schema, and a
+// refused value can be a password (ASVS 7.1.1).
+func validationAttrs(err error) []any {
+	attrs := []any{}
+	var reqErr *openapi3filter.RequestError
+	if errors.As(err, &reqErr) {
+		switch {
+		case reqErr.Parameter != nil:
+			attrs = append(attrs, "in", reqErr.Parameter.In, "param", reqErr.Parameter.Name)
+		case reqErr.RequestBody != nil:
+			attrs = append(attrs, "in", "body")
+		}
+	}
+	var schemaErr *openapi3.SchemaError
+	if errors.As(err, &schemaErr) {
+		attrs = append(attrs, "pointer", "/"+strings.Join(schemaErr.JSONPointer(), "/"), "rule", schemaErr.SchemaField)
+	}
+	if len(attrs) == 0 {
+		attrs = append(attrs, "kind", fmt.Sprintf("%T", err))
+	}
+	return attrs
 }

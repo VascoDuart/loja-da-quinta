@@ -22,7 +22,9 @@ Monólito modular em Go, com arquitetura hexagonal em cada módulo.
 - Um middleware central seria um ponto único de falha e de compromisso, contrário ao modelo zero trust.
 - O plano gratuito da Render não tem rede privada, e as 750 horas mensais chegam para um serviço sempre ligado, não para vários.
 
-As fronteiras são verificadas no CI: um módulo só importa a interface do serviço de outro, nunca o repositório nem os tipos internos (`depguard`).
+As fronteiras são verificadas no CI com o `depguard`: um módulo não importa nenhum outro módulo (a única exceção é `auth` → `users`). Quando precisa de outro, declara uma porta e a composição (`internal/app`) liga-a ao serviço desse módulo.
+
+> **Nota (#19, dezembro de 2026):** a versão original dizia que o CI garantia que "um módulo só importa a interface do serviço de outro". O `depguard` proíbe pacotes, não símbolos, e nunca chegou a verificar isso. A regra passou a ser a mais forte que ele consegue verificar: nenhum import entre módulos, exceto `auth` → `users`.
 
 ## Consequências
 
