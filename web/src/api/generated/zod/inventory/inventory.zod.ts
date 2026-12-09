@@ -44,13 +44,14 @@ export const ListStockLotsResponse = zod.array(ListStockLotsResponseItem)
  * se regista, responde 409 e não grava.
  * @summary Regista uma entrada de stock (um lote)
  */
+export const createStockLotBodyQuantityMilliMin = 1;
 export const createStockLotBodyQuantityMilliMax = 100000000;
 
 
 
 export const CreateStockLotBody = zod.object({
   "productId": zod.uuid(),
-  "quantityMilli": zod.int().min(1).max(createStockLotBodyQuantityMilliMax).describe('Quantidade recebida em milésimos da unidade do produto (12500 = 12,5 kg), até 100 000. Para un, molho e duzia, múltiplo de 1000.'),
+  "quantityMilli": zod.int().min(createStockLotBodyQuantityMilliMin).max(createStockLotBodyQuantityMilliMax).describe('Quantidade recebida em milésimos da unidade do produto (12500 = 12,5 kg), até 100 000. Para un, molho e duzia, múltiplo de 1000.'),
   "harvestedOn": zod.iso.date().describe('Dia da colheita (não pode ser no futuro, na hora de Lisboa).'),
   "expiresOn": zod.iso.date().describe('Último dia em que o lote se pode vender. Nunca antes da colheita nem de hoje.')
 })
@@ -78,6 +79,7 @@ export const CreateStockLotResponse = zod.object({
 export const createStockAdjustmentBodyQuantityMilliMin = -100000000;
 export const createStockAdjustmentBodyQuantityMilliMax = 100000000;
 
+export const createStockAdjustmentBodyReasonMin = 1;
 export const createStockAdjustmentBodyReasonMax = 500;
 
 
@@ -86,7 +88,7 @@ export const CreateStockAdjustmentBody = zod.object({
   "lotId": zod.uuid(),
   "type": zod.enum(['ajuste', 'quebra']).describe('ajuste corrige para mais ou para menos; quebra é stock que se estragou ou perdeu (sai do lote).'),
   "quantityMilli": zod.int().min(createStockAdjustmentBodyQuantityMilliMin).max(createStockAdjustmentBodyQuantityMilliMax).describe('Quantidade com sinal, em milésimos da unidade do lote (-1500 = sai 1,5 kg). Nunca 0; numa quebra, negativa. Para un, molho e duzia, múltiplo de 1000.'),
-  "reason": zod.string().min(1).max(createStockAdjustmentBodyReasonMax).describe('Porquê (por exemplo "caixa caiu", "contagem de inventário"). Obrigatório; os espaços nas pontas não contam.')
+  "reason": zod.string().min(createStockAdjustmentBodyReasonMin).max(createStockAdjustmentBodyReasonMax).describe('Porquê (por exemplo "caixa caiu", "contagem de inventário"). Obrigatório; os espaços nas pontas não contam.')
 })
 
 export const CreateStockAdjustmentResponse = zod.object({

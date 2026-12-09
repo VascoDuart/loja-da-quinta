@@ -30,6 +30,7 @@ export const ListUsersResponse = zod.array(ListUsersResponseItem)
 export const createUserBodyEmailMin = 3;
 export const createUserBodyEmailMax = 254;
 
+export const createUserBodyNameMin = 1;
 export const createUserBodyNameMax = 100;
 
 export const createUserBodyPasswordMin = 12;
@@ -39,7 +40,7 @@ export const createUserBodyPasswordMax = 128;
 
 export const CreateUserBody = zod.object({
   "email": zod.string().min(createUserBodyEmailMin).max(createUserBodyEmailMax),
-  "name": zod.string().min(1).max(createUserBodyNameMax),
+  "name": zod.string().min(createUserBodyNameMin).max(createUserBodyNameMax),
   "role": zod.enum(['funcionario', 'gestor']),
   "password": zod.string().min(createUserBodyPasswordMin).max(createUserBodyPasswordMax)
 })
@@ -65,6 +66,7 @@ export const UpdateUserParams = zod.object({
   "id": zod.uuid()
 })
 
+export const updateUserBodyNameMin = 1;
 export const updateUserBodyNameMax = 100;
 
 export const updateUserBodyPasswordMin = 12;
@@ -73,7 +75,7 @@ export const updateUserBodyPasswordMax = 128;
 
 
 export const UpdateUserBody = zod.object({
-  "name": zod.string().min(1).max(updateUserBodyNameMax).optional(),
+  "name": zod.string().min(updateUserBodyNameMin).max(updateUserBodyNameMax).optional(),
   "role": zod.enum(['funcionario', 'gestor']).optional(),
   "active": zod.boolean().optional(),
   "password": zod.string().min(updateUserBodyPasswordMin).max(updateUserBodyPasswordMax).optional().describe('Palavra-passe nova, definida pelo gestor (por exemplo, se o utilizador a esqueceu).')
