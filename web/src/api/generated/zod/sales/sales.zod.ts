@@ -62,8 +62,10 @@ export const CreateSaleHeader = zod.object({
   "Idempotency-Key": zod.string().regex(createSaleHeaderIdempotencyKeyRegExp).describe('Identificador único do carrinho (por exemplo um UUID), igual em todas as tentativas do mesmo pedido.')
 })
 
+export const createSaleBodyItemsItemQuantityMilliMin = 1;
 export const createSaleBodyItemsItemQuantityMilliMax = 100000000;
 
+export const createSaleBodyItemsMin = 1;
 export const createSaleBodyItemsMax = 50;
 
 
@@ -72,8 +74,8 @@ export const CreateSaleBody = zod.object({
   "payment": zod.enum(['numerario', 'mbway']),
   "items": zod.array(zod.object({
   "productId": zod.uuid(),
-  "quantityMilli": zod.int().min(1).max(createSaleBodyItemsItemQuantityMilliMax).describe('Quantidade em milésimos da unidade do produto (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.')
-})).min(1).max(createSaleBodyItemsMax)
+  "quantityMilli": zod.int().min(createSaleBodyItemsItemQuantityMilliMin).max(createSaleBodyItemsItemQuantityMilliMax).describe('Quantidade em milésimos da unidade do produto (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.')
+})).min(createSaleBodyItemsMin).max(createSaleBodyItemsMax)
 })
 
 export const CreateSaleResponse = zod.object({
@@ -108,12 +110,13 @@ export const VoidSaleParams = zod.object({
   "id": zod.uuid()
 })
 
+export const voidSaleBodyReasonMin = 1;
 export const voidSaleBodyReasonMax = 500;
 
 
 
 export const VoidSaleBody = zod.object({
-  "reason": zod.string().min(1).max(voidSaleBodyReasonMax).describe('Porquê (por exemplo "cliente desistiu", "engano no peso"). Obrigatório; os espaços nas pontas não contam.')
+  "reason": zod.string().min(voidSaleBodyReasonMin).max(voidSaleBodyReasonMax).describe('Porquê (por exemplo "cliente desistiu", "engano no peso"). Obrigatório; os espaços nas pontas não contam.')
 })
 
 export const VoidSaleResponse = zod.object({

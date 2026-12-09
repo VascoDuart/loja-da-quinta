@@ -25,12 +25,13 @@ export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
 /**
  * @summary Cria uma categoria
  */
+export const createCategoryBodyNameMin = 1;
 export const createCategoryBodyNameMax = 60;
 
 
 
 export const CreateCategoryBody = zod.object({
-  "name": zod.string().min(1).max(createCategoryBodyNameMax)
+  "name": zod.string().min(createCategoryBodyNameMin).max(createCategoryBodyNameMax)
 })
 
 export const CreateCategoryResponse = zod.object({
@@ -48,12 +49,13 @@ export const RenameCategoryParams = zod.object({
   "id": zod.uuid()
 })
 
+export const renameCategoryBodyNameMin = 1;
 export const renameCategoryBodyNameMax = 60;
 
 
 
 export const RenameCategoryBody = zod.object({
-  "name": zod.string().min(1).max(renameCategoryBodyNameMax)
+  "name": zod.string().min(renameCategoryBodyNameMin).max(renameCategoryBodyNameMax)
 })
 
 export const RenameCategoryResponse = zod.object({
@@ -76,11 +78,13 @@ export const DeleteCategoryResponse = zod.void()
 /**
  * @summary Lista todos os produtos, ativos e inativos
  */
+export const listProductsResponseOneNameMin = 1;
 export const listProductsResponseOneNameMax = 100;
 
 export const listProductsResponseOnePriceCentsMin = 0;
 export const listProductsResponseOnePriceCentsMax = 10000000;
 
+export const listProductsResponseOneSeasonMonthsItemMin = 1;
 export const listProductsResponseOneSeasonMonthsItemMax = 12;
 
 export const listProductsResponseOneSeasonMonthsMax = 12;
@@ -92,11 +96,11 @@ export const listProductsResponseOneLowStockMilliMax = 999999999999;
 
 export const ListProductsResponseItem = zod.object({
   "categoryId": zod.uuid(),
-  "name": zod.string().min(1).max(listProductsResponseOneNameMax),
+  "name": zod.string().min(listProductsResponseOneNameMin).max(listProductsResponseOneNameMax),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().min(listProductsResponseOnePriceCentsMin).max(listProductsResponseOnePriceCentsMax).describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
   "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
-  "seasonMonths": zod.array(zod.int().min(1).max(listProductsResponseOneSeasonMonthsItemMax)).max(listProductsResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(listProductsResponseOneSeasonMonthsItemMin).max(listProductsResponseOneSeasonMonthsItemMax)).max(listProductsResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "lowStockMilli": zod.int().min(listProductsResponseOneLowStockMilliMin).max(listProductsResponseOneLowStockMilliMax).describe('Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.'),
   "isPublic": zod.boolean(),
   "active": zod.boolean()
@@ -115,11 +119,13 @@ export const ListProductsResponse = zod.array(ListProductsResponseItem)
 /**
  * @summary Cria um produto
  */
+export const createProductBodyNameMin = 1;
 export const createProductBodyNameMax = 100;
 
 export const createProductBodyPriceCentsMin = 0;
 export const createProductBodyPriceCentsMax = 10000000;
 
+export const createProductBodySeasonMonthsItemMin = 1;
 export const createProductBodySeasonMonthsItemMax = 12;
 
 export const createProductBodySeasonMonthsMax = 12;
@@ -131,21 +137,23 @@ export const createProductBodyLowStockMilliMax = 999999999999;
 
 export const CreateProductBody = zod.object({
   "categoryId": zod.uuid(),
-  "name": zod.string().min(1).max(createProductBodyNameMax),
+  "name": zod.string().min(createProductBodyNameMin).max(createProductBodyNameMax),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().min(createProductBodyPriceCentsMin).max(createProductBodyPriceCentsMax).describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
   "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
-  "seasonMonths": zod.array(zod.int().min(1).max(createProductBodySeasonMonthsItemMax)).max(createProductBodySeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(createProductBodySeasonMonthsItemMin).max(createProductBodySeasonMonthsItemMax)).max(createProductBodySeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "lowStockMilli": zod.int().min(createProductBodyLowStockMilliMin).max(createProductBodyLowStockMilliMax).describe('Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.'),
   "isPublic": zod.boolean(),
   "active": zod.boolean()
 })
 
+export const createProductResponseOneNameMin = 1;
 export const createProductResponseOneNameMax = 100;
 
 export const createProductResponseOnePriceCentsMin = 0;
 export const createProductResponseOnePriceCentsMax = 10000000;
 
+export const createProductResponseOneSeasonMonthsItemMin = 1;
 export const createProductResponseOneSeasonMonthsItemMax = 12;
 
 export const createProductResponseOneSeasonMonthsMax = 12;
@@ -157,11 +165,11 @@ export const createProductResponseOneLowStockMilliMax = 999999999999;
 
 export const CreateProductResponse = zod.object({
   "categoryId": zod.uuid(),
-  "name": zod.string().min(1).max(createProductResponseOneNameMax),
+  "name": zod.string().min(createProductResponseOneNameMin).max(createProductResponseOneNameMax),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().min(createProductResponseOnePriceCentsMin).max(createProductResponseOnePriceCentsMax).describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
   "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
-  "seasonMonths": zod.array(zod.int().min(1).max(createProductResponseOneSeasonMonthsItemMax)).max(createProductResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(createProductResponseOneSeasonMonthsItemMin).max(createProductResponseOneSeasonMonthsItemMax)).max(createProductResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "lowStockMilli": zod.int().min(createProductResponseOneLowStockMilliMin).max(createProductResponseOneLowStockMilliMax).describe('Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.'),
   "isPublic": zod.boolean(),
   "active": zod.boolean()
@@ -183,11 +191,13 @@ export const GetProductParams = zod.object({
   "id": zod.uuid()
 })
 
+export const getProductResponseOneNameMin = 1;
 export const getProductResponseOneNameMax = 100;
 
 export const getProductResponseOnePriceCentsMin = 0;
 export const getProductResponseOnePriceCentsMax = 10000000;
 
+export const getProductResponseOneSeasonMonthsItemMin = 1;
 export const getProductResponseOneSeasonMonthsItemMax = 12;
 
 export const getProductResponseOneSeasonMonthsMax = 12;
@@ -199,11 +209,11 @@ export const getProductResponseOneLowStockMilliMax = 999999999999;
 
 export const GetProductResponse = zod.object({
   "categoryId": zod.uuid(),
-  "name": zod.string().min(1).max(getProductResponseOneNameMax),
+  "name": zod.string().min(getProductResponseOneNameMin).max(getProductResponseOneNameMax),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().min(getProductResponseOnePriceCentsMin).max(getProductResponseOnePriceCentsMax).describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
   "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
-  "seasonMonths": zod.array(zod.int().min(1).max(getProductResponseOneSeasonMonthsItemMax)).max(getProductResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(getProductResponseOneSeasonMonthsItemMin).max(getProductResponseOneSeasonMonthsItemMax)).max(getProductResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "lowStockMilli": zod.int().min(getProductResponseOneLowStockMilliMin).max(getProductResponseOneLowStockMilliMax).describe('Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.'),
   "isPublic": zod.boolean(),
   "active": zod.boolean()
@@ -238,11 +248,13 @@ export const UpdateProductHeader = zod.object({
   "If-Match": zod.string().max(updateProductHeaderIfMatchMax)
 })
 
+export const updateProductBodyNameMin = 1;
 export const updateProductBodyNameMax = 100;
 
 export const updateProductBodyPriceCentsMin = 0;
 export const updateProductBodyPriceCentsMax = 10000000;
 
+export const updateProductBodySeasonMonthsItemMin = 1;
 export const updateProductBodySeasonMonthsItemMax = 12;
 
 export const updateProductBodySeasonMonthsMax = 12;
@@ -254,21 +266,23 @@ export const updateProductBodyLowStockMilliMax = 999999999999;
 
 export const UpdateProductBody = zod.object({
   "categoryId": zod.uuid(),
-  "name": zod.string().min(1).max(updateProductBodyNameMax),
+  "name": zod.string().min(updateProductBodyNameMin).max(updateProductBodyNameMax),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().min(updateProductBodyPriceCentsMin).max(updateProductBodyPriceCentsMax).describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
   "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
-  "seasonMonths": zod.array(zod.int().min(1).max(updateProductBodySeasonMonthsItemMax)).max(updateProductBodySeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(updateProductBodySeasonMonthsItemMin).max(updateProductBodySeasonMonthsItemMax)).max(updateProductBodySeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "lowStockMilli": zod.int().min(updateProductBodyLowStockMilliMin).max(updateProductBodyLowStockMilliMax).describe('Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.'),
   "isPublic": zod.boolean(),
   "active": zod.boolean()
 })
 
+export const updateProductResponseOneNameMin = 1;
 export const updateProductResponseOneNameMax = 100;
 
 export const updateProductResponseOnePriceCentsMin = 0;
 export const updateProductResponseOnePriceCentsMax = 10000000;
 
+export const updateProductResponseOneSeasonMonthsItemMin = 1;
 export const updateProductResponseOneSeasonMonthsItemMax = 12;
 
 export const updateProductResponseOneSeasonMonthsMax = 12;
@@ -280,11 +294,11 @@ export const updateProductResponseOneLowStockMilliMax = 999999999999;
 
 export const UpdateProductResponse = zod.object({
   "categoryId": zod.uuid(),
-  "name": zod.string().min(1).max(updateProductResponseOneNameMax),
+  "name": zod.string().min(updateProductResponseOneNameMin).max(updateProductResponseOneNameMax),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().min(updateProductResponseOnePriceCentsMin).max(updateProductResponseOnePriceCentsMax).describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
   "vatRate": zod.union([zod.literal(6),zod.literal(13),zod.literal(23)]),
-  "seasonMonths": zod.array(zod.int().min(1).max(updateProductResponseOneSeasonMonthsItemMax)).max(updateProductResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(updateProductResponseOneSeasonMonthsItemMin).max(updateProductResponseOneSeasonMonthsItemMax)).max(updateProductResponseOneSeasonMonthsMax).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "lowStockMilli": zod.int().min(updateProductResponseOneLowStockMilliMin).max(updateProductResponseOneLowStockMilliMax).describe('Limiar de stock baixo em milésimos da unidade (2500 = 2,5 kg). Para un, molho e duzia, múltiplo de 1000.'),
   "isPublic": zod.boolean(),
   "active": zod.boolean()
@@ -360,6 +374,7 @@ export const GetProductImageResponse = zod.unknown()
  * ficar 60 s em cache (Cache-Control).
  * @summary Catálogo público (sem sessão)
  */
+export const getPublicCatalogResponseSeasonMonthsItemMin = 1;
 export const getPublicCatalogResponseSeasonMonthsItemMax = 12;
 
 
@@ -370,7 +385,7 @@ export const GetPublicCatalogResponseItem = zod.object({
   "categoryName": zod.string(),
   "unit": zod.enum(['kg', 'l', 'un', 'molho', 'duzia']).describe('kg e l aceitam casas decimais; un, molho e duzia só inteiros.'),
   "priceCents": zod.int().describe('Preço por unidade, com IVA, em cêntimos (ADR-0009).'),
-  "seasonMonths": zod.array(zod.int().min(1).max(getPublicCatalogResponseSeasonMonthsItemMax)).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
+  "seasonMonths": zod.array(zod.int().min(getPublicCatalogResponseSeasonMonthsItemMin).max(getPublicCatalogResponseSeasonMonthsItemMax)).describe('Meses da época (1 = janeiro). Vazio quer dizer todo o ano.'),
   "image": zod.object({
   "version": zod.string().describe('Hash da imagem; vai no parâmetro v do URL público.')
 }).optional(),

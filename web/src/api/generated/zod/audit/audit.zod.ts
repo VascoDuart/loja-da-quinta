@@ -19,10 +19,13 @@ import * as zod from 'zod';
  * (RNF-13).
  * @summary Pesquisa o registo de auditoria
  */
+export const listAuditEventsQueryEntityIdMin = 1;
 export const listAuditEventsQueryEntityIdMax = 100;
 
+export const listAuditEventsQueryBeforeMin = 1;
 
 export const listAuditEventsQueryLimitDefault = 50;
+export const listAuditEventsQueryLimitMin = 1;
 export const listAuditEventsQueryLimitMax = 200;
 
 
@@ -30,11 +33,11 @@ export const listAuditEventsQueryLimitMax = 200;
 export const ListAuditEventsQueryParams = zod.object({
   "actorId": zod.uuid().optional().describe('Só os eventos deste utilizador.'),
   "entity": zod.enum(['session', 'user', 'category', 'product', 'product_image', 'stock_lot', 'sale', 'audit_log']).optional(),
-  "entityId": zod.string().min(1).max(listAuditEventsQueryEntityIdMax).optional().describe('Só os eventos deste registo (por exemplo o id de um produto). Exige entity.'),
+  "entityId": zod.string().min(listAuditEventsQueryEntityIdMin).max(listAuditEventsQueryEntityIdMax).optional().describe('Só os eventos deste registo (por exemplo o id de um produto). Exige entity.'),
   "from": zod.iso.date().optional().describe('Primeiro dia (Lisboa, AAAA-MM-DD). Por omissão, 6 dias antes de to.'),
   "to": zod.iso.date().optional().describe('Último dia (Lisboa, AAAA-MM-DD), incluído. Por omissão, hoje.'),
-  "before": zod.int().min(1).optional().describe('O nextBefore da página anterior.'),
-  "limit": zod.int().min(1).max(listAuditEventsQueryLimitMax).default(listAuditEventsQueryLimitDefault)
+  "before": zod.int().min(listAuditEventsQueryBeforeMin).optional().describe('O nextBefore da página anterior.'),
+  "limit": zod.int().min(listAuditEventsQueryLimitMin).max(listAuditEventsQueryLimitMax).default(listAuditEventsQueryLimitDefault)
 })
 
 export const ListAuditEventsResponse = zod.object({

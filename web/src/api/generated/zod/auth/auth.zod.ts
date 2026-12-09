@@ -23,13 +23,14 @@ export const LoginHeader = zod.object({
 export const loginBodyEmailMin = 3;
 export const loginBodyEmailMax = 254;
 
+export const loginBodyPasswordMin = 1;
 export const loginBodyPasswordMax = 128;
 
 
 
 export const LoginBody = zod.object({
   "email": zod.string().min(loginBodyEmailMin).max(loginBodyEmailMax),
-  "password": zod.string().min(1).max(loginBodyPasswordMax)
+  "password": zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax)
 })
 
 export const LoginResponse = zod.object({
