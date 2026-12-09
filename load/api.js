@@ -1,7 +1,7 @@
 // Load test of the API (RNF-03: p95 below 300 ms with the instance awake).
 // Runs only against STAGING (load-test.yml), never production.
 //
-//   k6 run -e API_URL=https://loja-da-quinta-api-staging.onrender.com \
+//   k6 run -e API_URL=https://farmmarket-api-staging.onrender.com \
 //          -e GESTOR_EMAIL=... -e GESTOR_PASSWORD=... load/api.js
 //
 // Read-only: it never writes to the database, so it can run any time without
@@ -18,9 +18,9 @@
 import { check, fail, sleep } from 'k6'
 import http from 'k6/http'
 
-const API = (__ENV.API_URL || 'https://loja-da-quinta-api-staging.onrender.com') + '/api/v1'
+const API = (__ENV.API_URL || 'https://farmmarket-api-staging.onrender.com') + '/api/v1'
 
-if (API.includes('loja-da-quinta-api.onrender.com')) {
+if (API.includes('farmmarket-api.onrender.com')) {
   throw new Error('The load test never runs against production.')
 }
 

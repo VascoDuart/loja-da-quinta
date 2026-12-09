@@ -12,9 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/inventory"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/migrations"
+	"github.com/VascoDuart/farmMarket/api/internal/inventory"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/migrations"
 )
 
 // lisbonDay devolve o dia de hoje em Lisboa mais n dias, como "2026-11-25".

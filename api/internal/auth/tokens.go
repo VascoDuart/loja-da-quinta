@@ -13,12 +13,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 const (
-	issuer   = "loja-da-quinta"
-	audience = "loja-da-quinta-api"
+	issuer   = "farmmarket"
+	audience = "farmmarket-api"
 )
 
 // JWT emite e verifica access tokens assinados com Ed25519. O kid no

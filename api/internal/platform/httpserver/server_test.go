@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/health"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/config"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpserver"
+	"github.com/VascoDuart/farmMarket/api/internal/health"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/config"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpserver"
 )
 
 type fakeDB struct{ err error }

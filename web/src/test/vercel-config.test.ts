@@ -17,17 +17,17 @@ const fallbackRule = config.rewrites.find((r) => r.destination === '/index.html'
 describe('vercel.json (ADR-0007 e controlos de segurança)', () => {
   it('só no domínio de produção /api vai para a API de produção', () => {
     const prod = config.rewrites[0]
-    expect(prod?.has).toEqual([{ type: 'host', value: 'loja-da-quinta.vercel.app' }])
-    expect(prod?.destination).toBe('https://loja-da-quinta-api.onrender.com/api/:path*')
+    expect(prod?.has).toEqual([{ type: 'host', value: 'farmmarket.vercel.app' }])
+    expect(prod?.destination).toBe('https://farmmarket-api.onrender.com/api/:path*')
     // Nenhuma outra regra pode levar à produção.
-    const toProd = config.rewrites.filter((r) => r.destination.startsWith('https://loja-da-quinta-api.onrender.com'))
+    const toProd = config.rewrites.filter((r) => r.destination.startsWith('https://farmmarket-api.onrender.com'))
     expect(toProd).toHaveLength(1)
   })
 
   it('nos outros domínios (staging e previews), /api vai para a API de staging', () => {
     const staging = config.rewrites[1]
     expect(staging?.has).toBeUndefined()
-    expect(staging?.destination).toBe('https://loja-da-quinta-api-staging.onrender.com/api/:path*')
+    expect(staging?.destination).toBe('https://farmmarket-api-staging.onrender.com/api/:path*')
   })
 
   it('as regras de /api vêm antes do fallback da SPA', () => {

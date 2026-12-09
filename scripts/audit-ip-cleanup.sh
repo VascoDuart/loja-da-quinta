@@ -12,7 +12,7 @@
 
 set -euo pipefail
 
-API_URL="${API_URL:-https://loja-da-quinta-api-staging.onrender.com}"
+API_URL="${API_URL:-https://farmmarket-api-staging.onrender.com}"
 
 fail() {
   echo "::error::$1" >&2

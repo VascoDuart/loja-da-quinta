@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"runtime/debug"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
 )
 
 // Recover transforma um panic num 500 problem+json. O stack trace vai só

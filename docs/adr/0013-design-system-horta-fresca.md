@@ -33,3 +33,5 @@ Tokens e componentes em [docs/design/design-system.md](../design/design-system.m
 - A preferência de tema usa `localStorage`, numa exceção explícita à regra do ESLint: é só uma preferência visual, nunca dados de sessão.
 - **Imagens dos produtos entram no MVP**, o que exige decidir onde as guardar (ADR próprio, pendente).
 - Protótipo de referência: quadro "Loja da Quinta · Propostas de design".
+
+> **Nota (2026-12-07, #72):** o projeto chama-se agora Farm Market (repositório `farmMarket`); o quadro do protótipo mantém o nome antigo.

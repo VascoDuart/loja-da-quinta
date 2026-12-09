@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Loja da Quinta API
+  title: Farm Market API
   version: 0.1.0
   description: |
     Contrato único entre o backend (api/) e o frontend (web/).

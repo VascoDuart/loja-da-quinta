@@ -11,8 +11,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/logging"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/logging"
 )
 
 // Pinger é a porta para verificar a base de dados.

@@ -97,7 +97,7 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 		// vezes uma mudança de linha.
 		JobsToken:       strings.TrimSpace(r.str("JOBS_TOKEN", "")),
 		ResendAPIKey:    strings.TrimSpace(r.str("RESEND_API_KEY", "")),
-		AlertsFrom:      r.str("ALERTS_FROM", "Loja da Quinta <onboarding@resend.dev>"),
+		AlertsFrom:      r.str("ALERTS_FROM", "Farm Market <onboarding@resend.dev>"),
 		AlertsTo:        r.list("ALERTS_TO"),
 		MaxBodyBytes:    int64(r.int("MAX_BODY_BYTES", 1<<20)),
 		RequestTimeout:  r.duration("REQUEST_TIMEOUT", 10*time.Second),

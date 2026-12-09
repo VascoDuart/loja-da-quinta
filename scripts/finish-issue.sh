@@ -22,7 +22,7 @@
 set -euo pipefail
 
 REPO_OWNER="VascoDuart"
-PROJECT_TITLE="Loja da Quinta"
+PROJECT_TITLE="Farm Market"
 WORKFLOW="deploy-staging.yml"
 # Checks required by the dev and main branch protection (see CONTRIBUTING.md).
 REQUIRED_CHECKS="ci-ok security-ok"

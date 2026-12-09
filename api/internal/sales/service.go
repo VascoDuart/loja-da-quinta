@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // Service has the sales use cases. It checks the role again, as the other

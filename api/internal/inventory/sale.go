@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db/sqlcgen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db/sqlcgen"
 )
 
 // SaleLine is what a sale takes from the stock of one product, in thousandths

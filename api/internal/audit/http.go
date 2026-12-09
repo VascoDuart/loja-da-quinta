@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/problems"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/problems"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // Endpoints implements the operations of the audit tag of the OpenAPI.

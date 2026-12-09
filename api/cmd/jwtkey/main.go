@@ -13,7 +13,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/auth"
+	"github.com/VascoDuart/farmMarket/api/internal/auth"
 )
 
 func main() {

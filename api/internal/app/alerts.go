@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/inventory"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/config"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/inventory"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/config"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 // newNotifier escolhe por onde saem os alertas: o Resend, se houver chave;

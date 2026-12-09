@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // TestPublicCatalog prova o catálogo público de ponta a ponta (#11): sem

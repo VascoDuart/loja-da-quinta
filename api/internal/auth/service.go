@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/ratelimit"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/ratelimit"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 // Limits of failed logins (docs/security/controls.md). Only failures count:

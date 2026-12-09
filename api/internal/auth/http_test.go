@@ -13,8 +13,8 @@ import (
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/google/uuid"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // authorizeWith corre o Authenticate e depois o Authorizer, como no servidor.

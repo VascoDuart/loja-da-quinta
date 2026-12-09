@@ -6,14 +6,14 @@
 package httpapi
 
 import (
-	"github.com/VascoDuart/loja-da-quinta/api/internal/audit"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/auth"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/catalog"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/health"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/inventory"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/sales"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/users"
+	"github.com/VascoDuart/farmMarket/api/internal/audit"
+	"github.com/VascoDuart/farmMarket/api/internal/auth"
+	"github.com/VascoDuart/farmMarket/api/internal/catalog"
+	"github.com/VascoDuart/farmMarket/api/internal/health"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/inventory"
+	"github.com/VascoDuart/farmMarket/api/internal/sales"
+	"github.com/VascoDuart/farmMarket/api/internal/users"
 )
 
 // Every module calls its adapter "Endpoints"; the aliases give each embedded

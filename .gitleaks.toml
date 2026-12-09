@@ -1,6 +1,6 @@
 # Configuração do gitleaks (workflow security.yml): as regras por omissão,
 # mais uma exceção estreita.
-title = "Loja da Quinta"
+title = "Farm Market"
 
 [extend]
 useDefault = true

@@ -47,17 +47,17 @@ linters:
             - "**/internal/users/*.go"
             - "!$test"
           deny: &other-modules
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/audit
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/audit
               desc: um módulo não importa outro módulo (ADR-0001)
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/catalog
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/catalog
               desc: um módulo não importa outro módulo (ADR-0001)
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/health
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/health
               desc: um módulo não importa outro módulo (ADR-0001)
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/inventory
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/inventory
               desc: um módulo não importa outro módulo (ADR-0001)
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/sales
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/sales
               desc: um módulo não importa outro módulo (ADR-0001)
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/auth
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/auth
               desc: um módulo não importa outro módulo (ADR-0001)
         users:
           files:
@@ -68,7 +68,7 @@ linters:
             - "**/internal/sales/*.go"
             - "!$test"
           deny:
-            - pkg: github.com/VascoDuart/loja-da-quinta/api/internal/users
+            - pkg: github.com/VascoDuart/farmMarket/api/internal/users
               desc: só o auth usa o users (ADR-0001)
         auth:
           files:
@@ -91,4 +91,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/VascoDuart/loja-da-quinta
+        - github.com/VascoDuart/farmMarket

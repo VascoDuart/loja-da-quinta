@@ -3,12 +3,12 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "has": [{ "type": "host", "value": "loja-da-quinta.vercel.app" }],
-      "destination": "https://loja-da-quinta-api.onrender.com/api/:path*"
+      "has": [{ "type": "host", "value": "farmmarket.vercel.app" }],
+      "destination": "https://farmmarket-api.onrender.com/api/:path*"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://loja-da-quinta-api-staging.onrender.com/api/:path*"
+      "destination": "https://farmmarket-api-staging.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/).*)",

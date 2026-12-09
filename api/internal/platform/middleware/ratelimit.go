@@ -6,8 +6,8 @@ import (
 
 	"golang.org/x/time/rate"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/ratelimit"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/ratelimit"
 )
 
 // RateLimit limita os pedidos por IP com um token bucket: rps pedidos por

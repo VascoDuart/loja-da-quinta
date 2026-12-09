@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // pathParam apanha os parâmetros de caminho ({id}, {productId}…).

@@ -16,11 +16,11 @@ import (
 	"github.com/getkin/kin-openapi/openapi3filter"
 	nethttpmiddleware "github.com/oapi-codegen/nethttp-middleware"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/config"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
-	mw "github.com/VascoDuart/loja-da-quinta/api/internal/platform/middleware"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/config"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
+	mw "github.com/VascoDuart/farmMarket/api/internal/platform/middleware"
 )
 
 // BasePath é o prefixo de todos os endpoints (servers.url na OpenAPI).

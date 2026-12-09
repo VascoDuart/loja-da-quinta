@@ -30,7 +30,7 @@ export type SessionState =
 
 /** Cabeçalho anti-CSRF que a API exige nos pedidos de sessão. */
 const CSRF = { 'X-CSRF': '1' }
-const LOCK_NAME = 'loja-da-quinta:session'
+const LOCK_NAME = 'farmmarket:session'
 
 let accessToken: string | null = null
 let state: SessionState = { status: 'loading' }

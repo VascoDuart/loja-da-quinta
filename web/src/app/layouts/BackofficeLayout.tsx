@@ -71,7 +71,7 @@ export function BackofficeLayout() {
       <nav aria-label="Backoffice" className="sidebar">
         <span className="brand brand--on-green">
           <span className="brand__mark" aria-hidden="true" />
-          Loja da Quinta
+          Farm Market
         </span>
         <ul className="sidebar__list">
           {nav.map((item) => (

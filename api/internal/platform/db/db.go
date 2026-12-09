@@ -21,7 +21,7 @@ func NewPool(ctx context.Context, url string, maxConns int32) (*pgxpool.Pool, er
 	cfg.MaxConns = maxConns
 	cfg.MaxConnIdleTime = 5 * time.Minute
 	cfg.ConnConfig.ConnectTimeout = 5 * time.Second
-	cfg.ConnConfig.RuntimeParams["application_name"] = "loja-da-quinta-api"
+	cfg.ConnConfig.RuntimeParams["application_name"] = "farmmarket-api"
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

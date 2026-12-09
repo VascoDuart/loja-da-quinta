@@ -123,7 +123,7 @@ func TestAlertSettings(t *testing.T) {
 
 	cfg, err := base(map[string]string{})
 	if err != nil || cfg.JobsToken != "" || cfg.ResendAPIKey != "" || len(cfg.AlertsTo) != 0 ||
-		cfg.AlertsFrom != "Loja da Quinta <onboarding@resend.dev>" {
+		cfg.AlertsFrom != "Farm Market <onboarding@resend.dev>" {
 		t.Errorf("por omissão: %+v %v", cfg, err)
 	}
 

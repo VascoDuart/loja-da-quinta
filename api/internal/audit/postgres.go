@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/auditlog"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/db/sqlcgen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/httpx"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/auditlog"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/db/sqlcgen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/httpx"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // PostgresStore is the only code that touches audit_log (queries/audit.sql).

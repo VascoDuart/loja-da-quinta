@@ -6,8 +6,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/httpapi/gen"
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/logging"
+	"github.com/VascoDuart/farmMarket/api/internal/httpapi/gen"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/logging"
 )
 
 // New devolve um problem com o título do status e um detalhe escrito para

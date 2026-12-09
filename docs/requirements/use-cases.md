@@ -41,7 +41,7 @@ flowchart LR
     F(["👤 Funcionário"])
     G(["👤 Gestor"])
 
-    subgraph S["Loja da Quinta · MVP"]
+    subgraph S["Farm Market · MVP"]
         UC10(["UC-10 Consultar catálogo público"])
         UC01(["UC-01 Iniciar e terminar sessão"])
         UC04(["UC-04 Registar entrada de stock"])

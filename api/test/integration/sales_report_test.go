@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 // TestSalesReport proves the aggregations of the sales report (#17, UC-08)

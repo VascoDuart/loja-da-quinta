@@ -16,6 +16,6 @@ export function usePageTitle(): string | undefined {
 export function useDocumentTitle(): void {
   const title = usePageTitle()
   useEffect(() => {
-    document.title = title ? `${title} · Loja da Quinta` : 'Loja da Quinta'
+    document.title = title ? `${title} · Farm Market` : 'Farm Market'
   }, [title])
 }

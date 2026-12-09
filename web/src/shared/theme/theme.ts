@@ -7,7 +7,7 @@
  */
 export type Theme = 'light' | 'dark'
 
-const KEY = 'loja-da-quinta:tema'
+const KEY = 'farmmarket:tema'
 
 function storage(): Storage | undefined {
   try {

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/VascoDuart/loja-da-quinta/api/internal/platform/identity"
+	"github.com/VascoDuart/farmMarket/api/internal/platform/identity"
 )
 
 func TestUserManagement(t *testing.T) {
